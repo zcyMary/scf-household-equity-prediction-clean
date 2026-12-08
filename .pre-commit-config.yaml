@@ -8,9 +8,21 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
+      - id: check-yaml
       - id: trailing-whitespace
       - id: end-of-file-fixer
+      - id: check-added-large-files
+        args: [--maxkb=5000]
   - repo: https://github.com/kynan/nbstripout
     rev: 0.7.1
     hooks:
       - id: nbstripout
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy (src, scripts, tests)
+        entry: mypy --config-file pyproject.toml src scripts tests
+        language: system
+        types: [python]
+        pass_filenames: false
+        always_run: true

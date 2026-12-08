@@ -44,7 +44,7 @@ def plot_target_distribution(frame: pd.DataFrame, output: Path) -> None:
     fig, ax = plt.subplots(figsize=(7.4, 4.4))
     ax.hist(
         frame[TARGET],
-        bins=np.linspace(0, 1, 41),
+        bins=np.linspace(0, 1, 41).tolist(),
         weights=frame[WEIGHT],
         color="#2878B5",
         alpha=0.85,
@@ -261,7 +261,7 @@ def _weighted_quantile(
     order = np.argsort(values)
     values, weights = values[order], weights[order]
     cumulative = np.cumsum(weights) / weights.sum()
-    return np.interp(quantiles, cumulative, values)
+    return np.asarray(np.interp(quantiles, cumulative, values), dtype=float)
 
 
 def _compact_value(value: float) -> str:
@@ -297,6 +297,7 @@ def plot_pdp_and_ale(
     quantiles = np.linspace(0.05, 0.95, 7)
     fig, axes = plt.subplots(2, 3, figsize=(12, 7), squeeze=False)
     for ax, feature in zip(axes.flat[: len(selected)], selected, strict=True):
+        grid: list[object]
         if feature in CATEGORICAL_FEATURES:
             values = sample[feature].astype("string").fillna("Missing")
             weight_by_category = (
@@ -309,7 +310,7 @@ def plot_pdp_and_ale(
                 grid += [value for value in categories if value not in grid]
             else:
                 try:
-                    grid = sorted(categories, key=lambda value: float(value))
+                    grid = sorted(categories, key=lambda value: float(str(value)))
                 except ValueError:
                     grid = weight_by_category.sort_values(
                         ascending=False
@@ -322,14 +323,14 @@ def plot_pdp_and_ale(
                     sample_weights[valid],
                     quantiles,
                 )
-            )
+            ).tolist()
         for name, pipeline in models.items():
             means = []
             for value in grid:
                 scenario = sample.copy()
                 scenario[feature] = value
                 prediction = pipeline.predict(scenario)
-                means.append(np.average(prediction, weights=sample_weights))
+                means.append(float(np.average(prediction, weights=sample_weights)))
             positions = np.arange(len(grid))
             if feature in CATEGORICAL_FEATURES:
                 offset = (list(models).index(name) - (len(models) - 1) / 2) * 0.08
@@ -337,9 +338,11 @@ def plot_pdp_and_ale(
             else:
                 order = np.argsort(np.asarray(grid, dtype=float))
                 positions = positions[order]
-                means = np.asarray(means)[order]
+                ordered_means = np.asarray(means)[order]
                 numeric_grid = np.asarray(grid, dtype=float)[order]
-                ax.plot(numeric_grid, means, marker="o", markersize=3, label=name)
+                ax.plot(
+                    numeric_grid, ordered_means, marker="o", markersize=3, label=name
+                )
         ax.set(title=feature)
         if feature in CATEGORICAL_FEATURES:
             labels = [

@@ -2,11 +2,19 @@
 
 from __future__ import annotations
 
+from typing import Protocol, cast
+
 import numpy as np
 import pandas as pd
 from glum import BinomialDistribution
 
 from scf_equity.preprocessing import WEIGHT
+
+
+class FramePredictor(Protocol):
+    """Minimal estimator interface used for holdout permutation importance."""
+
+    def predict(self, X: pd.DataFrame) -> np.ndarray: ...
 
 
 def binomial_deviance(
@@ -118,7 +126,7 @@ def _row_binomial_deviance(actual: np.ndarray, predicted: np.ndarray) -> np.ndar
     right[below_one] = (1 - y[below_one]) * np.log(
         (1 - y[below_one]) / (1 - p[below_one])
     )
-    return 2 * (left + right)
+    return cast(np.ndarray, 2 * (left + right))
 
 
 def household_bootstrap_deviance_difference(
@@ -172,7 +180,7 @@ def household_bootstrap_deviance_difference(
 
 
 def grouped_permutation_importance(
-    estimator: object,
+    estimator: FramePredictor,
     model_name: str,
     X: pd.DataFrame,
     actual: np.ndarray,

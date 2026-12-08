@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -18,7 +20,10 @@ class FeatureMeanModel:
     """Tiny estimator used to confirm permutation output shares one metric."""
 
     def predict(self, frame: pd.DataFrame) -> np.ndarray:
-        return np.clip(0.15 + 0.7 * frame["signal"].to_numpy(), 1e-3, 1 - 1e-3)
+        return cast(
+            np.ndarray,
+            np.clip(0.15 + 0.7 * frame["signal"].to_numpy(), 1e-3, 1 - 1e-3),
+        )
 
 
 def test_binomial_deviance_matches_two_row_hand_calculation() -> None:

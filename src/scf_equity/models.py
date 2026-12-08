@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, cast
 
 from glum import GeneralizedLinearRegressor
 from lightgbm import LGBMRegressor
@@ -116,4 +116,4 @@ def make_estimator(model: Literal["GLM", "LGBM"], sample: str = "main") -> Pipel
 def feature_names(pipeline: Pipeline) -> list[str]:
     """Return transformed model-feature names from a fitted pipeline."""
     transformer = pipeline.named_steps["preprocessor"]
-    return transformer.get_feature_names_out().tolist()
+    return cast(list[str], transformer.get_feature_names_out().tolist())
