@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, Literal, cast
 
 import joblib
 import numpy as np
@@ -159,7 +159,7 @@ def _search_lgbm(
             ],
         )
         return (
-            estimator.predict(X_outer_valid),
+            cast(np.ndarray, estimator.predict(X_outer_valid)),
             int(estimator.best_iteration_ or estimator.n_estimators),
         )
 
@@ -230,7 +230,7 @@ def _split_comparison(
 
 
 def _fit_and_save(
-    model_name: str,
+    model_name: Literal["GLM", "LGBM"],
     X: pd.DataFrame,
     y: pd.Series,
     weights: pd.Series,
@@ -351,7 +351,7 @@ def main() -> None:
             test_X = feature_frame.iloc[recent_test]
             model_parameters = selected_parameters[model_name]
             pipeline = _fit_and_save(
-                model_name,
+                cast(Literal["GLM", "LGBM"], model_name),
                 fit_X,
                 fit_y,
                 fit_w,

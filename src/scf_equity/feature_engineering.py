@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
@@ -82,7 +84,7 @@ class QuantileClipper(BaseEstimator, TransformerMixin):
         array = np.asarray(X, dtype=float)
         if array.ndim != 2 or array.shape[1] != self.n_features_in_:
             raise ValueError("X must be two-dimensional with the fitted feature width")
-        return np.clip(array, self.lower_bounds_, self.upper_bounds_)
+        return cast(np.ndarray, np.clip(array, self.lower_bounds_, self.upper_bounds_))
 
     def get_feature_names_out(self, input_features: object = None) -> np.ndarray:
         """Pass through input names for use in a ColumnTransformer pipeline."""

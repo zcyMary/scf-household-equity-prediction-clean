@@ -24,9 +24,9 @@ def run_lgbm_fold_smoke() -> None:
     sys.modules[spec.name] = model_training
     spec.loader.exec_module(model_training)
 
-    model_training.N_SPLITS = 2
-    model_training.MAX_BOOSTING_ROUNDS = 8
-    model_training.EARLY_STOPPING_ROUNDS = 2
+    vars(model_training).update(
+        {"N_SPLITS": 2, "MAX_BOOSTING_ROUNDS": 8, "EARLY_STOPPING_ROUNDS": 2}
+    )
 
     n_households = 12
     groups = pd.Series(np.repeat(np.arange(n_households), 2))
