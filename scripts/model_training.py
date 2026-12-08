@@ -150,8 +150,8 @@ def _search_lgbm(
             X_inner_train,
             y_outer.iloc[inner_train],
             sample_weight=weight_outer.iloc[inner_train],
-            eval_X=[X_inner_valid],
-            eval_y=[y_outer.iloc[inner_valid]],
+            eval_X=(X_inner_valid,),
+            eval_y=(y_outer.iloc[inner_valid],),
             eval_sample_weight=[weight_outer.iloc[inner_valid]],
             callbacks=[
                 early_stopping(EARLY_STOPPING_ROUNDS, verbose=False),
