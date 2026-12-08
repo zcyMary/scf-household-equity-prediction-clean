@@ -110,6 +110,10 @@ def _download_year(year: int, raw_dir: Path, force_download: bool) -> Path:
     """Return a cached annual ZIP or download it from the Federal Reserve."""
     archive = raw_dir / f"scfp{year}excel.zip"
     raw_dir.mkdir(parents=True, exist_ok=True)
+    manifest_path = raw_dir / "SHA256SUMS.json"
+    manifest: dict[str, str] = {}
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if not archive.exists() or force_download:
         url = f"https://www.federalreserve.gov/econres/files/scfp{year}excel.zip"
         archive.unlink(missing_ok=True)
@@ -142,6 +146,15 @@ def _download_year(year: int, raw_dir: Path, force_download: bool) -> Path:
             ) from exc
     if not zipfile.is_zipfile(archive):
         raise ValueError(f"Cached file is not a valid ZIP archive: {archive}")
+    expected_hash = manifest.get(archive.name)
+    if expected_hash and not force_download:
+        actual_hash = sha256_file(archive)
+        if actual_hash != expected_hash:
+            raise ValueError(
+                f"SHA-256 mismatch for {archive}: expected {expected_hash}, "
+                f"found {actual_hash}. Restore the archived input or explicitly "
+                "download a new snapshot."
+            )
     _update_manifest(raw_dir, year, archive)
     return archive
 
@@ -167,7 +180,7 @@ def load_data(
         years: Triennial survey years to load.
         raw_dir: Directory used to cache official annual ZIP files.
         force_download: Replace cached archives before loading.
-        verify_expected_rows: Check year-level row counts from the project brief.
+        verify_expected_rows: Check counts against the archived source snapshot.
 
     Returns:
         A long DataFrame with one row per family implicate and unique household IDs.
@@ -201,8 +214,8 @@ def load_data(
             if len(frame) != expected:
                 raise ValueError(
                     f"SCF {year} contains {len(frame):,} rows; expected {expected:,}. "
-                    "Check that the cached ZIP is the same summary-extract snapshot "
-                    "described in the project brief."
+                    "Check that the cached ZIP matches the pinned SCF summary-extract "
+                    "snapshot included with this project."
                 )
         frame = frame.rename(
             columns={
