@@ -15,6 +15,7 @@ from sklearn.pipeline import Pipeline
 
 from scf_equity.evaluation import calibration_table
 from scf_equity.preprocessing import (
+    CATEGORICAL_FEATURES,
     NUMERIC_FEATURES,
     TARGET,
     WEIGHT,
@@ -157,6 +158,7 @@ def plot_calibration(
         gridsize=35,
         mincnt=1,
         cmap="Blues",
+        bins="log",
     )
     axes[1].plot([0, 1], [0, 1], linestyle="--", color="#555555")
     axes[1].set(
@@ -166,7 +168,7 @@ def plot_calibration(
         xlim=(0, 1),
         ylim=(0, 1),
     )
-    fig.colorbar(hb, ax=axes[1], label="Sum of survey weights")
+    fig.colorbar(hb, ax=axes[1], label="Sum of survey weights (log scale)")
     _save(fig, output)
     return table
 
@@ -181,6 +183,20 @@ def _weighted_quantile(
     return np.interp(quantiles, cumulative, values)
 
 
+def _compact_value(value: float) -> str:
+    """Format large dollar features in readable K/M/B units."""
+    absolute = abs(value)
+    if absolute >= 1_000_000_000:
+        return f"{value / 1_000_000_000:.1f}B"
+    if absolute >= 1_000_000:
+        return f"{value / 1_000_000:.1f}M"
+    if absolute >= 10_000:
+        return f"{value / 1_000:.0f}K"
+    if absolute >= 1_000:
+        return f"{value / 1_000:.1f}K"
+    return f"{value:.2g}"
+
+
 def plot_pdp_and_ale(
     models: dict[str, Pipeline],
     X: pd.DataFrame,
@@ -188,24 +204,44 @@ def plot_pdp_and_ale(
     importance: pd.DataFrame,
     figure_dir: Path,
 ) -> tuple[list[str], str]:
-    """Compare model PDPs for five leading LGBM features and draw a univariate ALE."""
+    """Plot PDPs for the five leading LGBM features and a numeric univariate ALE."""
     lgbm_rank = importance.loc[importance["model"].eq("LGBM")].sort_values(
         "importance", ascending=False
     )
-    ranked = lgbm_rank["feature"].tolist()
-    numeric = [feature for feature in ranked if feature in NUMERIC_FEATURES][:5]
-    numeric += [feature for feature in NUMERIC_FEATURES if feature not in numeric]
-    selected = numeric[:5]
+    selected = lgbm_rank["feature"].head(5).tolist()
+    if len(selected) < 5:
+        raise ValueError("At least five LGBM feature-importance rows are required")
     sample = X.sample(n=min(900, len(X)), random_state=42)
     sample_weights = pd.Series(weights, index=X.index).loc[sample.index].to_numpy()
-    quantiles = np.linspace(0.05, 0.95, 19)
-    fig, axes = plt.subplots(
-        1, len(selected), figsize=(3.7 * len(selected), 3.5), squeeze=False
-    )
-    for ax, feature in zip(axes[0], selected, strict=True):
-        grid = np.unique(
-            _weighted_quantile(sample[feature].to_numpy(), sample_weights, quantiles)
-        )
+    quantiles = np.linspace(0.05, 0.95, 7)
+    fig, axes = plt.subplots(2, 3, figsize=(12, 7), squeeze=False)
+    for ax, feature in zip(axes.flat[: len(selected)], selected, strict=True):
+        if feature in CATEGORICAL_FEATURES:
+            values = sample[feature].astype("string").fillna("Missing")
+            weight_by_category = (
+                pd.Series(sample_weights).groupby(values.to_numpy()).sum()
+            )
+            categories = weight_by_category.index.tolist()
+            if feature == "RISK_TOLERANCE":
+                preferred = ["none", "middle_or_missing", "higher", "inconsistent"]
+                grid = [value for value in preferred if value in categories]
+                grid += [value for value in categories if value not in grid]
+            else:
+                try:
+                    grid = sorted(categories, key=lambda value: float(value))
+                except ValueError:
+                    grid = weight_by_category.sort_values(
+                        ascending=False
+                    ).index.tolist()
+        else:
+            valid = sample[feature].notna().to_numpy()
+            grid = np.unique(
+                _weighted_quantile(
+                    sample.loc[valid, feature].to_numpy(),
+                    sample_weights[valid],
+                    quantiles,
+                )
+            )
         for name, pipeline in models.items():
             means = []
             for value in grid:
@@ -213,22 +249,46 @@ def plot_pdp_and_ale(
                 scenario[feature] = value
                 prediction = pipeline.predict(scenario)
                 means.append(np.average(prediction, weights=sample_weights))
-            ax.plot(grid, means, label=name)
+            positions = np.arange(len(grid))
+            ax.plot(positions, means, marker="o", markersize=3, label=name)
         ax.set(
             title=feature,
-            xlabel="Observed feature value",
+            xlabel=(
+                "Observed category"
+                if feature in CATEGORICAL_FEATURES
+                else "Feature value"
+            ),
             ylabel="Average predicted share",
         )
+        if feature in CATEGORICAL_FEATURES:
+            labels = [str(value).replace("_", "\n") for value in grid]
+            ax.set_xticks(np.arange(len(grid)), labels)
+            ax.tick_params(axis="x", labelsize=7)
+        else:
+            labels = [_compact_value(float(value)) for value in grid]
+            ax.set_xticks(np.arange(len(grid)), labels, rotation=25, ha="right")
         ax.grid(alpha=0.2)
-    axes[0][0].legend(frameon=False)
-    fig.suptitle("Partial dependence for the five leading numeric LGBM features")
+    axes.flat[0].legend(frameon=False, fontsize=8)
+    axes.flat[-1].set_visible(False)
+    fig.suptitle("Partial dependence for the five leading LGBM features")
+    fig.tight_layout(rect=(0, 0, 1, 0.96))
     _save(fig, figure_dir / "partial_dependence.png")
 
-    # ALE corrects the PDP extrapolation problem by averaging local changes only
-    # over observations that occur in each adjacent feature interval.
-    feature = selected[0]
-    values = sample[feature].to_numpy()
-    edges = np.unique(_weighted_quantile(values, sample_weights, np.linspace(0, 1, 21)))
+    # ALE is defined here for a continuous feature; choose the top-ranked numeric
+    # feature even when the highest-ranked PDP feature is categorical.
+    ale_feature = next(
+        (feature for feature in lgbm_rank["feature"] if feature in NUMERIC_FEATURES),
+        None,
+    )
+    if ale_feature is None:
+        raise ValueError("No numeric LGBM feature is available for the ALE plot")
+    valid = sample[ale_feature].notna().to_numpy()
+    ale_sample = sample.loc[valid]
+    ale_weights = sample_weights[valid]
+    values = ale_sample[ale_feature].to_numpy()
+    edges = np.unique(
+        _weighted_quantile(values, ale_weights, np.linspace(0.05, 0.95, 11))
+    )
     fig, ax = plt.subplots(figsize=(7.4, 4.6))
     for name, pipeline in models.items():
         local: list[float] = []
@@ -239,11 +299,11 @@ def plot_pdp_and_ale(
             )
             if mask.sum() == 0:
                 continue
-            low = sample.loc[mask].copy()
+            low = ale_sample.loc[mask].copy()
             high = low.copy()
-            low[feature], high[feature] = lower, upper
+            low[ale_feature], high[ale_feature] = lower, upper
             delta = pipeline.predict(high) - pipeline.predict(low)
-            local.append(float(np.average(delta, weights=sample_weights[mask])))
+            local.append(float(np.average(delta, weights=ale_weights[mask])))
             midpoints.append(float((lower + upper) / 2))
         ale = np.cumsum(local)
         if len(ale):
@@ -251,14 +311,14 @@ def plot_pdp_and_ale(
             ax.plot(midpoints, ale, marker="o", markersize=3, label=name)
     ax.axhline(0, color="#555555", linewidth=0.8)
     ax.set(
-        title=f"Accumulated local effect: {feature}",
+        title=f"Accumulated local effect: {ale_feature} (5th-95th percentile)",
         xlabel="Observed feature value",
         ylabel="Centered change in predicted share",
     )
     ax.legend(frameon=False)
     ax.grid(alpha=0.2)
     _save(fig, figure_dir / "ale_top_feature.png")
-    return selected, feature
+    return selected, ale_feature
 
 
 def plot_feature_importance(importance: pd.DataFrame, output: Path) -> None:
