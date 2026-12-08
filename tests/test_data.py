@@ -23,9 +23,7 @@ def test_load_data_reads_small_cached_zip_without_network(tmp_path) -> None:
     with zipfile.ZipFile(archive, "w") as zipped:
         zipped.writestr("scf2022.csv", table.to_csv(index=False))
 
-    loaded = load_data(
-        years=(2022,), raw_dir=tmp_path, verify_expected_rows=False
-    )
+    loaded = load_data(years=(2022,), raw_dir=tmp_path, verify_expected_rows=False)
 
     assert loaded["HOUSEHOLD_ID"].tolist() == [2_022_001_001, 2_022_001_002]
     assert loaded["IMPLICATE_ID_RAW"].tolist() == [1, 2]

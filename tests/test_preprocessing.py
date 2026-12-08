@@ -36,7 +36,13 @@ def raw_frame() -> pd.DataFrame:
 
 @pytest.mark.parametrize(
     ("fin", "equity", "keep"),
-    [(100.0, 0.0, True), (100.0, 100.0, True), (0.0, 0.0, False), (-1.0, 0.0, False), (100.0, 101.0, False)],
+    [
+        (100.0, 0.0, True),
+        (100.0, 100.0, True),
+        (0.0, 0.0, False),
+        (-1.0, 0.0, False),
+        (100.0, 101.0, False),
+    ],
 )
 def test_clean_data_target_bounds_and_nonpositive_fin(
     fin: float, equity: float, keep: bool

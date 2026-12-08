@@ -14,7 +14,15 @@ from scf_equity.evaluation import binomial_deviance
 from scf_equity.preprocessing import SEED
 
 FoldFit = Callable[
-    [dict[str, Any], pd.DataFrame, pd.Series, pd.Series, pd.Series, np.ndarray, np.ndarray],
+    [
+        dict[str, Any],
+        pd.DataFrame,
+        pd.Series,
+        pd.Series,
+        pd.Series,
+        np.ndarray,
+        np.ndarray,
+    ],
     tuple[np.ndarray, int | None],
 ]
 
