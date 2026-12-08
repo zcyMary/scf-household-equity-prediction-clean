@@ -2,6 +2,33 @@
 
 This project examines which household characteristics are associated with the share of financial assets invested in equity. It compares a fractional-response binomial-logit GLM with LightGBM using the Federal Reserve Board's SCF summary extract.
 
+## Results
+
+The final models were evaluated once on the held-out 20% of household groups: 55,628 implicate rows from 11,134 households. Lower weighted binomial deviance is better. Both fitted models outperform the training-mean baselines on the held-out sample.
+
+| Model | Weighted binomial deviance | Weighted MAE | Weighted RMSE | Calibration bias |
+| --- | ---: | ---: | ---: | ---: |
+| Fractional-logit GLM | 0.9140 | 0.1901 | 0.2555 | 0.0031 |
+| LightGBM | **0.9054** | **0.1871** | **0.2526** | 0.0027 |
+| Training weighted-mean baseline | 1.0813 | 0.2594 | 0.3048 | 0.0000 |
+| Training year-specific-mean baseline | 1.0664 | 0.2539 | 0.3007 | 0.0001 |
+
+A paired household-cluster bootstrap estimates the LightGBM-minus-GLM deviance difference as **−0.0086**, with a 95% interval **[−0.0114, −0.0060]** over 1,000 replicates. The model comparison and all metric columns are in [`reports/metrics.csv`](reports/metrics.csv) and [`reports/model_comparison_bootstrap.csv`](reports/model_comparison_bootstrap.csv). To regenerate the test metrics and figures, run `python scripts/evaluate.py` after training.
+
+### Calibration on the held-out households
+
+| Fractional-logit GLM | LightGBM |
+| --- | --- |
+| ![GLM calibration plot comparing predicted and observed equity shares on held-out households](reports/figures/calibration_glm.png) | ![LightGBM calibration plot comparing predicted and observed equity shares on held-out households](reports/figures/calibration_lgbm.png) |
+
+### Shared test-set feature importance
+
+![Household-block permutation importance for GLM and LightGBM, measured by the increase in weighted binomial deviance](reports/figures/feature_importance.png)
+
+### Partial dependence
+
+![Partial dependence for the five leading LightGBM features, with category labels and numerical feature values](reports/figures/partial_dependence.png)
+
 ## Repository structure
 
 ```text
