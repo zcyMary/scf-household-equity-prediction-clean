@@ -18,3 +18,6 @@ reports/predictions.parquet
 dist/
 build/
 *.egg-info/
+!data/raw/
+!data/raw/*.zip
+!data/raw/SHA256SUMS.json
