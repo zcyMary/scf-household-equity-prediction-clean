@@ -15,6 +15,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import (
     Image,
+    KeepTogether,
     PageBreak,
     Paragraph,
     SimpleDocTemplate,
@@ -56,6 +57,11 @@ def main() -> None:
     import json
 
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    evaluation_metadata = json.loads(
+        (reports / "evaluation_metadata.json").read_text(encoding="utf-8")
+    )
+    comparison = _rows(reports / "model_comparison_bootstrap.csv")[0]
+    feature_rows = _rows(reports / "feature_dictionary.csv")
     glm, lgbm = metrics["GLM"], metrics["LGBM"]
     styles = getSampleStyleSheet()
     styles.add(
@@ -146,8 +152,31 @@ def main() -> None:
         "examined only in a separate 2016-2022 extension, when those fields are available. Target "
         "components and direct equity-ownership, trading and equity-income proxies are excluded. "
         "Categorical nonresponse codes are treated as missing; valid negative wealth values are retained. "
-        "Numeric transformations, missing-value imputation, scaling and 0.5th/99.5th percentile clipping "
+        "Signed-log transformation, missing-value imputation, scaling, GLM spline bases, and "
+        "0.5th/99.5th percentile clipping "
         "are learned inside each training fold to avoid preprocessing leakage.",
+    )
+    feature_groups = {
+        role: [row["variable"] for row in feature_rows if row["role"] == role]
+        for role in (
+            "main feature",
+            "extension only",
+            "excluded partial-wave feature",
+            "target leakage excluded",
+        )
+    }
+    section(
+        "Feature eligibility",
+        "Main-model features: "
+        + ", ".join(feature_groups["main feature"])
+        + ". Extension-only fields: "
+        + ", ".join(feature_groups["extension only"])
+        + ", because earlier waves do not provide comparable observations. Partial-wave "
+        "fields kept out of the main model: "
+        + ", ".join(feature_groups["excluded partial-wave feature"])
+        + ". Target-leakage exclusions: "
+        + ", ".join(feature_groups["target leakage excluded"])
+        + ".",
     )
     section(
         "Validation and models",
@@ -178,13 +207,44 @@ def main() -> None:
         "indicate better predictive performance. The holdout results favour LightGBM modestly over the "
         "GLM, and both models improve on the simple baselines.",
     )
-    story.append(_figure(reports / "figures" / "calibration_lgbm.png", 145 * mm))
-    para(
-        "Figure 1. Weighted holdout calibration for LightGBM. Bins summarize observed and predicted shares.",
-        "Small",
+    ci_spans_zero = float(comparison["ci_2_5"]) <= 0 <= float(comparison["ci_97_5"])
+    ci_interpretation = (
+        "The interval spans zero, so this bootstrap does not show a clear difference."
+        if ci_spans_zero
+        else "The interval excludes zero and favours LightGBM on this holdout."
+    )
+    section(
+        "Zero outcomes and uncertainty in the model comparison",
+        f"{evaluation_metadata['weighted_zero_share_full_sample']:.1%} of the weighted modelling "
+        "sample has an observed equity share of zero. This reflects an extensive-margin participation "
+        "decision as well as the intensive-margin allocation among participants. The current comparison "
+        "uses a single fractional-response model; a two-part participation-and-share model is a useful "
+        "extension, not a result claimed here. A paired household-cluster bootstrap estimates the "
+        f"holdout deviance difference (LightGBM minus GLM) as "
+        f"{_number(comparison['point_difference'], 4)}, with a 95% interval "
+        f"[{_number(comparison['ci_2_5'], 4)}, {_number(comparison['ci_97_5'], 4)}]. "
+        f"{ci_interpretation} This is a holdout household bootstrap, not SCF replicate-weight "
+        "design-based inference.",
+    )
+    regularization_figure = reports / "figures" / "glm_regularization_search.png"
+    if regularization_figure.exists():
+        story.append(_figure(regularization_figure, 145 * mm))
+        para(
+            "GLM pooled grouped-CV deviance across sampled alpha values; colour denotes the L1 ratio.",
+            "Small",
+        )
+    story.append(
+        KeepTogether(
+            [
+                _figure(reports / "figures" / "calibration_lgbm.png", 145 * mm),
+                Paragraph(
+                    "Weighted holdout calibration for LightGBM. Bins summarize observed and predicted shares.",
+                    styles["Small"],
+                ),
+            ]
+        )
     )
 
-    story.append(PageBreak())
     section(
         "Robustness and interpretation",
         "The training-only row-wise KFold comparison produces a weighted deviance of "
@@ -201,27 +261,43 @@ def main() -> None:
         "figures are included as descriptive diagnostics. Importance is model-specific and does not "
         "establish causality.",
     )
-    story.append(_figure(reports / "figures" / "feature_importance.png", 160 * mm))
-    para(
-        "Figure 2. Grouped model importance; GLM absolute coefficient totals and LightGBM gain are scaled within model.",
-        "Small",
+    story.append(
+        KeepTogether(
+            [
+                _figure(reports / "figures" / "feature_importance.png", 160 * mm),
+                Paragraph(
+                    "Both models use the same test-set household permutation importance, measured as the increase in weighted binomial deviance.",
+                    styles["Small"],
+                ),
+            ]
+        )
     )
     for filename, caption in [
-        ("target_distribution.png", "Figure 3. Target distribution."),
-        ("yearly_trends.png", "Figure 4. Weighted yearly target and sample trends."),
+        ("target_distribution.png", "Target distribution."),
+        ("yearly_trends.png", "Weighted yearly target and sample trends."),
+        (
+            "amount_outliers_before_after.png",
+            "Dollar-variable distributions before and after signed-log transformation.",
+        ),
         (
             "partial_dependence.png",
-            "Figure 5. Partial dependence for the five leading LightGBM features, including categories.",
+            "Partial dependence for the five leading LightGBM features, including categories.",
         ),
         (
             "ale_top_feature.png",
-            "Figure 6. Accumulated local effect for a leading continuous feature, over its central 90% range.",
+            "Accumulated local effect for a leading continuous feature, over its central 90% range.",
         ),
     ]:
         path = reports / "figures" / filename
         if path.exists():
-            story.append(_figure(path, 145 * mm))
-            para(caption, "Small")
+            story.append(
+                KeepTogether(
+                    [
+                        _figure(path, 145 * mm),
+                        Paragraph(caption, styles["Small"]),
+                    ]
+                )
+            )
 
     story.append(PageBreak())
     section(

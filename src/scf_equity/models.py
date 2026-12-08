@@ -9,7 +9,7 @@ from lightgbm import LGBMRegressor
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import OneHotEncoder, SplineTransformer, StandardScaler
 
 from scf_equity.feature_engineering import QuantileClipper, SignedLogTransformer
 from scf_equity.preprocessing import (
@@ -43,7 +43,21 @@ def make_preprocessor(
         ("clip", QuantileClipper(lower=0.005, upper=0.995)),
     ]
     if model == "GLM":
-        numeric_steps.append(("scale", StandardScaler()))
+        numeric_steps.extend(
+            [
+                (
+                    "splines",
+                    SplineTransformer(
+                        n_knots=5,
+                        degree=3,
+                        knots="quantile",
+                        include_bias=False,
+                        extrapolation="linear",
+                    ),
+                ),
+                ("scale", StandardScaler()),
+            ]
+        )
     numeric = Pipeline(numeric_steps)
     categorical = Pipeline(
         [

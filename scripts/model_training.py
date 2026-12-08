@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from statistics import median
 from typing import Any
 
 import joblib
@@ -19,9 +18,10 @@ from sklearn.model_selection import (
 )
 from sklearn.pipeline import Pipeline
 
-from scf_equity.evaluation import binomial_deviance
+from scf_equity.evaluation import binomial_deviance, weighted_metrics
 from scf_equity.models import feature_columns, make_estimator, make_preprocessor
 from scf_equity.paths import data_dir, models_dir, reports_dir
+from scf_equity.plotting import plot_glm_regularization_search
 from scf_equity.preprocessing import (
     GROUP,
     NUMERIC_FEATURES,
@@ -30,6 +30,8 @@ from scf_equity.preprocessing import (
     TEST_SIZE,
     WEIGHT,
 )
+from scf_equity.splitting import household_holdout_indices
+from scf_equity.tuning import tune_grouped_cv
 
 N_SPLITS = 5
 INNER_VALIDATION_SIZE = 0.10
@@ -75,57 +77,29 @@ def _search_glm(
     weights: pd.Series,
     candidates: list[dict[str, Any]],
 ) -> tuple[dict[str, Any], pd.DataFrame]:
-    """Tune fractional-logit regularisation using weighted household GroupKFold."""
-    splitter = GroupKFold(n_splits=N_SPLITS, shuffle=True, random_state=SEED)
-    records: list[dict[str, Any]] = []
-    for candidate_id, parameters in enumerate(candidates, start=1):
-        actual_parts: list[np.ndarray] = []
-        prediction_parts: list[np.ndarray] = []
-        weight_parts: list[np.ndarray] = []
-        fold_scores: list[float] = []
-        for fold, (train_idx, valid_idx) in enumerate(
-            splitter.split(X, y, groups), start=1
-        ):
-            estimator = make_estimator("GLM")
-            estimator.set_params(**parameters)
-            estimator.fit(
-                X.iloc[train_idx],
-                y.iloc[train_idx],
-                model__sample_weight=weights.iloc[train_idx].to_numpy(),
-            )
-            actual = y.iloc[valid_idx].to_numpy()
-            predicted = estimator.predict(X.iloc[valid_idx])
-            fold_weight = weights.iloc[valid_idx].to_numpy()
-            fold_score = binomial_deviance(actual, predicted, fold_weight)
-            actual_parts.append(actual)
-            prediction_parts.append(predicted)
-            weight_parts.append(fold_weight)
-            fold_scores.append(fold_score)
-            print(
-                f"GLM candidate {candidate_id}/{len(candidates)} "
-                f"fold {fold}/{N_SPLITS}: "
-                f"weighted deviance {fold_score:.5f}",
-                flush=True,
-            )
-        pooled = binomial_deviance(
-            np.concatenate(actual_parts),
-            np.concatenate(prediction_parts),
-            np.concatenate(weight_parts),
+    """Tune fractional-logit regularisation using shared household GroupKFold."""
+
+    def fit_fold(
+        parameters: dict[str, Any],
+        features: pd.DataFrame,
+        target: pd.Series,
+        family: pd.Series,
+        sample_weight: pd.Series,
+        train_idx: np.ndarray,
+        valid_idx: np.ndarray,
+    ) -> tuple[np.ndarray, None]:
+        estimator = make_estimator("GLM")
+        estimator.set_params(**parameters)
+        estimator.fit(
+            features.iloc[train_idx],
+            target.iloc[train_idx],
+            model__sample_weight=sample_weight.iloc[train_idx].to_numpy(),
         )
-        records.append(
-            {
-                "model": "GLM",
-                "candidate": candidate_id,
-                "weighted_cv_deviance": pooled,
-                "fold_deviance_mean": float(np.mean(fold_scores)),
-                "fold_deviance_sd": float(np.std(fold_scores, ddof=1)),
-                "fold_scores": json.dumps(fold_scores),
-                "effective_iterations": "",
-                "parameters": json.dumps(parameters, sort_keys=True),
-            }
-        )
-    table = pd.DataFrame(records).sort_values("weighted_cv_deviance")
-    best = json.loads(table.iloc[0]["parameters"])
+        return estimator.predict(features.iloc[valid_idx]), None
+
+    best, _, table = tune_grouped_cv(
+        "GLM", X, y, groups, weights, candidates, fit_fold, n_splits=N_SPLITS
+    )
     return best, table
 
 
@@ -136,94 +110,65 @@ def _search_lgbm(
     weights: pd.Series,
     candidates: list[dict[str, Any]],
 ) -> tuple[dict[str, Any], int, pd.DataFrame]:
-    """Tune LightGBM while keeping early stopping inside each outer training fold."""
-    splitter = GroupKFold(n_splits=N_SPLITS, shuffle=True, random_state=SEED)
-    records: list[dict[str, Any]] = []
-    for candidate_id, parameters in enumerate(candidates, start=1):
-        actual_parts: list[np.ndarray] = []
-        prediction_parts: list[np.ndarray] = []
-        weight_parts: list[np.ndarray] = []
-        fold_scores: list[float] = []
-        best_iterations: list[int] = []
-        for fold, (outer_train, outer_valid) in enumerate(
-            splitter.split(X, y, groups), start=1
-        ):
-            X_outer = X.iloc[outer_train]
-            y_outer = y.iloc[outer_train]
-            group_outer = groups.iloc[outer_train]
-            w_outer = weights.iloc[outer_train]
-            inner_split = GroupShuffleSplit(
-                n_splits=1, test_size=INNER_VALIDATION_SIZE, random_state=SEED
-            )
-            inner_train, inner_valid = next(
-                inner_split.split(X_outer, y_outer, groups=group_outer)
-            )
-            preprocessor = make_preprocessor("LGBM")
-            X_inner_train = preprocessor.fit_transform(X_outer.iloc[inner_train])
-            X_inner_valid = preprocessor.transform(X_outer.iloc[inner_valid])
-            X_outer_valid = preprocessor.transform(X.iloc[outer_valid])
-            estimator = LGBMRegressor(
-                objective="cross_entropy",
-                metric="cross_entropy",
-                n_estimators=MAX_BOOSTING_ROUNDS,
-                random_state=SEED,
-                n_jobs=-1,
-                verbosity=-1,
-                deterministic=True,
-                force_col_wise=True,
-                **parameters,
-            )
-            estimator.fit(
-                X_inner_train,
-                y_outer.iloc[inner_train],
-                sample_weight=w_outer.iloc[inner_train],
-                eval_set=[(X_inner_valid, y_outer.iloc[inner_valid])],
-                eval_sample_weight=[w_outer.iloc[inner_valid]],
-                callbacks=[
-                    early_stopping(EARLY_STOPPING_ROUNDS, verbose=False),
-                    log_evaluation(0),
-                ],
-            )
-            actual = y.iloc[outer_valid].to_numpy()
-            predicted = estimator.predict(X_outer_valid)
-            fold_weight = weights.iloc[outer_valid].to_numpy()
-            fold_score = binomial_deviance(actual, predicted, fold_weight)
-            actual_parts.append(actual)
-            prediction_parts.append(predicted)
-            weight_parts.append(fold_weight)
-            fold_scores.append(fold_score)
-            best_iterations.append(
-                int(estimator.best_iteration_ or estimator.n_estimators)
-            )
-            print(
-                f"LGBM candidate {candidate_id}/{len(candidates)} "
-                f"fold {fold}/{N_SPLITS}: "
-                f"weighted deviance {fold_score:.5f}; "
-                f"early-stop round {best_iterations[-1]}",
-                flush=True,
-            )
-        pooled = binomial_deviance(
-            np.concatenate(actual_parts),
-            np.concatenate(prediction_parts),
-            np.concatenate(weight_parts),
+    """Tune LightGBM with early stopping nested inside each outer CV fold."""
+
+    def fit_fold(
+        parameters: dict[str, Any],
+        features: pd.DataFrame,
+        target: pd.Series,
+        family: pd.Series,
+        sample_weight: pd.Series,
+        outer_train: np.ndarray,
+        outer_valid: np.ndarray,
+    ) -> tuple[np.ndarray, int]:
+        X_outer = features.iloc[outer_train]
+        y_outer = target.iloc[outer_train]
+        family_outer = family.iloc[outer_train]
+        weight_outer = sample_weight.iloc[outer_train]
+        inner_split = GroupShuffleSplit(
+            n_splits=1, test_size=INNER_VALIDATION_SIZE, random_state=SEED
         )
-        records.append(
-            {
-                "model": "LGBM",
-                "candidate": candidate_id,
-                "weighted_cv_deviance": pooled,
-                "fold_deviance_mean": float(np.mean(fold_scores)),
-                "fold_deviance_sd": float(np.std(fold_scores, ddof=1)),
-                "fold_scores": json.dumps(fold_scores),
-                "effective_iterations": json.dumps(best_iterations),
-                "parameters": json.dumps(parameters, sort_keys=True),
-            }
+        inner_train, inner_valid = next(
+            inner_split.split(X_outer, y_outer, groups=family_outer)
         )
-    table = pd.DataFrame(records).sort_values("weighted_cv_deviance")
-    winner = table.iloc[0]
-    best_parameters = json.loads(winner["parameters"])
-    selected_rounds = int(median(json.loads(winner["effective_iterations"])))
-    return best_parameters, selected_rounds, table
+        preprocessor = make_preprocessor("LGBM")
+        X_inner_train = preprocessor.fit_transform(X_outer.iloc[inner_train])
+        X_inner_valid = preprocessor.transform(X_outer.iloc[inner_valid])
+        X_outer_valid = preprocessor.transform(features.iloc[outer_valid])
+        estimator = LGBMRegressor(
+            objective="cross_entropy",
+            metric="cross_entropy",
+            n_estimators=MAX_BOOSTING_ROUNDS,
+            random_state=SEED,
+            n_jobs=-1,
+            verbosity=-1,
+            deterministic=True,
+            force_col_wise=True,
+            **parameters,
+        )
+        estimator.fit(
+            X_inner_train,
+            y_outer.iloc[inner_train],
+            sample_weight=weight_outer.iloc[inner_train],
+            eval_X=[X_inner_valid],
+            eval_y=[y_outer.iloc[inner_valid]],
+            eval_sample_weight=[weight_outer.iloc[inner_valid]],
+            callbacks=[
+                early_stopping(EARLY_STOPPING_ROUNDS, verbose=False),
+                log_evaluation(0),
+            ],
+        )
+        return (
+            estimator.predict(X_outer_valid),
+            int(estimator.best_iteration_ or estimator.n_estimators),
+        )
+
+    best, rounds, table = tune_grouped_cv(
+        "LGBM", X, y, groups, weights, candidates, fit_fold, n_splits=N_SPLITS
+    )
+    if rounds is None:
+        raise AssertionError("LightGBM search did not record early-stopping rounds")
+    return best, rounds, table
 
 
 def _split_comparison(
@@ -319,10 +264,7 @@ def main() -> None:
     y = frame[TARGET]
     groups = frame[GROUP]
     weights = frame[WEIGHT].astype(float)
-    holdout_splitter = GroupShuffleSplit(
-        n_splits=1, test_size=TEST_SIZE, random_state=SEED
-    )
-    train_idx, test_idx = next(holdout_splitter.split(X, y, groups=groups))
+    train_idx, test_idx = household_holdout_indices(groups)
     X_train, y_train = (
         X.iloc[train_idx].reset_index(drop=True),
         y.iloc[train_idx].reset_index(drop=True),
@@ -345,6 +287,9 @@ def main() -> None:
     )
     search_results = pd.concat([glm_cv, lgbm_cv], ignore_index=True)
     search_results.to_csv(reports_dir() / "cv_search_results.csv", index=False)
+    plot_glm_regularization_search(
+        search_results, reports_dir() / "figures" / "glm_regularization_search.png"
+    )
     cv_metrics = (
         search_results.sort_values("weighted_cv_deviance")
         .groupby("model", as_index=False)
@@ -418,8 +363,6 @@ def main() -> None:
                 else "extension",
             )
             prediction = pipeline.predict(test_X)
-            from scf_equity.evaluation import weighted_metrics
-
             metric = weighted_metrics(
                 recent[TARGET].iloc[recent_test].to_numpy(),
                 prediction,

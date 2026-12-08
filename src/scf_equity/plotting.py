@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import matplotlib
@@ -9,6 +10,7 @@ import matplotlib
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
 import numpy as np
 import pandas as pd
 from sklearn.pipeline import Pipeline
@@ -20,6 +22,13 @@ from scf_equity.preprocessing import (
     TARGET,
     WEIGHT,
 )
+
+OCCAT1_PDP_LABELS = {
+    "1": "Employee",
+    "2": "Self-employed",
+    "3": "Retired / disabled / 65+",
+    "4": "Other not working",
+}
 
 
 def _save(fig: plt.Figure, path: Path) -> None:
@@ -119,6 +128,78 @@ def plot_feature_relationships(frame: pd.DataFrame, output: Path) -> None:
         ax.set_ylim(0, 1)
         ax.grid(axis="y", alpha=0.2)
     fig.suptitle("Observed equity allocation differs across household groups")
+    _save(fig, output)
+
+
+def plot_amount_transforms(frame: pd.DataFrame, output: Path) -> None:
+    """Contrast raw monetary distributions with their signed-log transforms."""
+    features = [
+        feature
+        for feature in ["INCOME", "NORMINC", "NETWORTH", "ASSET", "DEBT", "HOMEEQ"]
+        if feature in frame
+    ]
+    fig, axes = plt.subplots(len(features), 2, figsize=(10, 2.0 * len(features)))
+    if len(features) == 1:
+        axes = np.asarray([axes])
+    for row, feature in enumerate(features):
+        values = (
+            pd.to_numeric(frame[feature], errors="coerce")
+            .dropna()
+            .sample(n=min(5_000, frame[feature].notna().sum()), random_state=42)
+            .to_numpy()
+        )
+        signed_log = np.sign(values) * np.log1p(np.abs(values))
+        flier_style = {"marker": ".", "markersize": 1.2, "alpha": 0.18}
+        axes[row, 0].boxplot(
+            values, vert=False, showfliers=True, flierprops=flier_style
+        )
+        axes[row, 0].set_xscale("symlog", linthresh=1_000)
+        minimum, maximum = float(np.min(values)), float(np.max(values))
+        axes[row, 0].xaxis.set_major_locator(
+            mticker.FixedLocator([minimum, 0.0, maximum])
+        )
+        axes[row, 0].xaxis.set_major_formatter(
+            mticker.FuncFormatter(lambda value, _: _compact_value(value))
+        )
+        axes[row, 0].set(
+            title=f"{feature}: dollars (symlog axis)", xlabel="Dollar amount"
+        )
+        axes[row, 1].boxplot(
+            signed_log, vert=False, showfliers=True, flierprops=flier_style
+        )
+        axes[row, 1].set(
+            title=f"{feature}: signed log1p",
+            xlabel="sign(x) × log1p(|x|)",
+        )
+    fig.suptitle("Monetary outliers before and after signed-log transformation")
+    _save(fig, output)
+
+
+def plot_glm_regularization_search(search: pd.DataFrame, output: Path) -> None:
+    """Plot GLM grouped-CV deviance against the tested alpha values."""
+    glm = search.loc[search["model"].eq("GLM")].copy()
+    if glm.empty:
+        raise ValueError("No GLM candidates are available to plot")
+    glm["alpha"] = glm["parameters"].map(
+        lambda value: json.loads(value)["model__alpha"]
+    )
+    fig, ax = plt.subplots(figsize=(7.4, 4.4))
+    points = ax.scatter(
+        glm["alpha"],
+        glm["weighted_cv_deviance"],
+        c=glm["parameters"].map(lambda value: json.loads(value)["model__l1_ratio"]),
+        cmap="viridis",
+        edgecolor="white",
+        linewidth=0.4,
+    )
+    ax.set_xscale("log")
+    ax.set(
+        title="Fractional-logit regularization search",
+        xlabel="Alpha (log scale)",
+        ylabel="Pooled household GroupKFold weighted deviance",
+    )
+    fig.colorbar(points, ax=ax, label="L1 ratio")
+    ax.grid(alpha=0.2)
     _save(fig, output)
 
 
@@ -250,23 +331,32 @@ def plot_pdp_and_ale(
                 prediction = pipeline.predict(scenario)
                 means.append(np.average(prediction, weights=sample_weights))
             positions = np.arange(len(grid))
-            ax.plot(positions, means, marker="o", markersize=3, label=name)
-        ax.set(
-            title=feature,
-            xlabel=(
-                "Observed category"
-                if feature in CATEGORICAL_FEATURES
-                else "Feature value"
-            ),
-            ylabel="Average predicted share",
-        )
+            if feature in CATEGORICAL_FEATURES:
+                offset = (list(models).index(name) - (len(models) - 1) / 2) * 0.08
+                ax.scatter(means, positions + offset, label=name, s=18)
+            else:
+                order = np.argsort(np.asarray(grid, dtype=float))
+                positions = positions[order]
+                means = np.asarray(means)[order]
+                numeric_grid = np.asarray(grid, dtype=float)[order]
+                ax.plot(numeric_grid, means, marker="o", markersize=3, label=name)
+        ax.set(title=feature)
         if feature in CATEGORICAL_FEATURES:
-            labels = [str(value).replace("_", "\n") for value in grid]
-            ax.set_xticks(np.arange(len(grid)), labels)
-            ax.tick_params(axis="x", labelsize=7)
+            labels = [
+                OCCAT1_PDP_LABELS.get(str(value), str(value).replace("_", " "))
+                if feature == "OCCAT1"
+                else str(value).replace("_", " ")
+                for value in grid
+            ]
+            ax.set_yticks(np.arange(len(grid)), labels)
+            ax.set_ylim(len(grid) - 0.5, -0.5)
+            ax.set_xlabel("Average predicted share")
+            ax.set_ylabel("Observed category")
+            ax.tick_params(axis="y", labelsize=6)
         else:
-            labels = [_compact_value(float(value)) for value in grid]
-            ax.set_xticks(np.arange(len(grid)), labels, rotation=25, ha="right")
+            ax.set_ylabel("Average predicted share")
+            ax.set_xlabel("Feature value (actual scale)")
+            ax.ticklabel_format(axis="x", style="sci", scilimits=(-2, 3))
         ax.grid(alpha=0.2)
     axes.flat[0].legend(frameon=False, fontsize=8)
     axes.flat[-1].set_visible(False)
@@ -337,7 +427,7 @@ def plot_feature_importance(importance: pd.DataFrame, output: Path) -> None:
     )
     ax.set(
         title="Grouped feature importance by model",
-        xlabel="Absolute GLM coefficient sum / LGBM split gain",
+        xlabel="Increase in holdout weighted binomial deviance after permutation",
         ylabel="Feature",
     )
     ax.grid(axis="x", alpha=0.2)

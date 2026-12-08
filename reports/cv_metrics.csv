@@ -1,3 +1,3 @@
 model,weighted_cv_deviance,fold_deviance_mean,fold_deviance_sd,parameters,effective_iterations
-GLM,0.9237667814783682,0.9237473306740321,0.008745830487593505,"{""model__alpha"": 0.0001236658253013084, ""model__l1_ratio"": 0.5}",
+GLM,0.9177994660608996,0.9177792061800719,0.010383922062833237,"{""model__alpha"": 0.0001236658253013084, ""model__l1_ratio"": 0.5}",
 LGBM,0.9126651416028372,0.9126379964018849,0.011346734515739107,"{""colsample_bytree"": 0.75, ""learning_rate"": 0.08, ""min_child_samples"": 30, ""min_child_weight"": 0.26926469100861794, ""num_leaves"": 15, ""reg_lambda"": 0.06338653441536259}","[197, 315, 188, 335, 162]"
