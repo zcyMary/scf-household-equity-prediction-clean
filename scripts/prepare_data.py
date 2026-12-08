@@ -32,7 +32,7 @@ def main() -> None:
     for year in YEARS:
         wave = raw.loc[raw["YEAR"].eq(year)]
         if year == 1989:
-            source_medians["1989_weighted_median_INCOME"] = _weighted_median(
+            source_medians["1989_weighted_median_income_diagnostic"] = _weighted_median(
                 wave["INCOME"].to_numpy(dtype=float), wave["WGT"].to_numpy(dtype=float)
             )
     metadata = {
@@ -43,9 +43,17 @@ def main() -> None:
         "raw_households": int(raw["HOUSEHOLD_ID"].nunique()),
         "model_households": int(frame["HOUSEHOLD_ID"].nunique()),
         "dollar_scale": (
-            "2022 dollars, checked against the project-guide weighted-median example"
+            "2022 dollars, based on the Federal Reserve's archived 1989-2022 "
+            "SCF summary-extract snapshot"
         ),
-        "1989_weighted_median_income": source_medians["1989_weighted_median_INCOME"],
+        "dollar_scale_source": (
+            "Federal Reserve SCF 1989-2022 historical chart documentation; "
+            "the weighted median below is a computed diagnostic, not the source "
+            "of the dollar-scale claim."
+        ),
+        "1989_weighted_median_income_diagnostic": source_medians[
+            "1989_weighted_median_income_diagnostic"
+        ],
         "data_sha256": {
             f"scfp{year}excel.zip": sha256_file(
                 data_dir() / "raw" / f"scfp{year}excel.zip"
@@ -94,7 +102,8 @@ def main() -> None:
         f"Household groups after target filtering: {frame['HOUSEHOLD_ID'].nunique():,}"
     )
     print(
-        f"1989 weighted median income: ${metadata['1989_weighted_median_income']:,.0f}"
+        "1989 weighted-median diagnostic: "
+        f"${metadata['1989_weighted_median_income_diagnostic']:,.0f}"
     )
 
 

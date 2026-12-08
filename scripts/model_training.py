@@ -42,7 +42,7 @@ LGBM_SEARCH_ITERATIONS = 12
 
 
 def _candidate_sets() -> dict[str, list[dict[str, Any]]]:
-    """Create seeded GLM and LGBM tuning candidates within guide ranges."""
+    """Create seeded GLM and LGBM candidates within documented search ranges."""
     glm = list(
         ParameterSampler(
             {

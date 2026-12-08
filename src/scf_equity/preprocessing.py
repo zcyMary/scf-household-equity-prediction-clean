@@ -175,7 +175,10 @@ def clean_data(raw: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
 def feature_dictionary() -> pd.DataFrame:
     """Return variable-level descriptions for the selected modelling features."""
     descriptions = {
-        "AGE": "Reference person's age (cleaned to the project-guide range 18-95).",
+        "AGE": (
+            "Reference person's age; values outside the analyst-defined 18-95 "
+            "plausibility range are set to missing."
+        ),
         "KIDS": "Number of children in the family.",
         "INCOME": "Family income in the archived SCF extract dollar scale.",
         "NORMINC": "SCF-normalized income; unavailable in the earliest waves.",

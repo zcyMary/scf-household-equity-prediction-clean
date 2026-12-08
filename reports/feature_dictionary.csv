@@ -1,5 +1,5 @@
 variable,role,description
-AGE,main feature,Reference person's age (cleaned to the project-guide range 18-95).
+AGE,main feature,Reference person's age; values outside the analyst-defined 18-95 plausibility range are set to missing.
 KIDS,main feature,Number of children in the family.
 INCOME,main feature,Family income in the archived SCF extract dollar scale.
 NORMINC,main feature,SCF-normalized income; unavailable in the earliest waves.

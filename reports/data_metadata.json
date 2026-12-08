@@ -18,8 +18,9 @@
   "model_rows": 278061,
   "raw_households": 58148,
   "model_households": 55668,
-  "dollar_scale": "2022 dollars, checked against the project-guide weighted-median example",
-  "1989_weighted_median_income": 65805.433041,
+  "dollar_scale": "2022 dollars, based on the Federal Reserve's archived 1989-2022 SCF summary-extract snapshot",
+  "dollar_scale_source": "Federal Reserve SCF 1989-2022 historical chart documentation; the weighted median below is a computed diagnostic, not the source of the dollar-scale claim.",
+  "1989_weighted_median_income_diagnostic": 65805.433041,
   "data_sha256": {
     "scfp1989excel.zip": "1b85801a112d770ab23477d863c74360567753e27391a0134da5166a6b76efe9",
     "scfp1992excel.zip": "ea8e2d72184c7c201a1df92076847293c3682a2ffcc594265c634033ad10d695",
