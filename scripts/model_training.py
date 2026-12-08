@@ -303,11 +303,10 @@ def _monitor_lgbm(
     )
     history = estimator.evals_result_
     best_iteration = int(estimator.best_iteration_ or estimator.n_estimators)
-    validation_curve = history["valid_0"]["cross_entropy"]
     fit_y = y.iloc[fit_idx].to_numpy(dtype=float)
     fit_weight = weights.iloc[fit_idx].to_numpy(dtype=float)
     training_curve: list[float] = []
-    for iteration in range(1, len(validation_curve) + 1):
+    for iteration in range(1, best_iteration + 1):
         fit_prediction = np.clip(
             estimator.booster_.predict(fit_X, num_iteration=iteration),
             1e-8,
@@ -469,7 +468,7 @@ def main() -> None:
         "train_test_household_intersection": 0,
         "main_model_parameters": selected_parameters,
         "config": CONFIG,
-        "lgbm_cv_mean_best_estimators": lgbm_rounds,
+        "lgbm_cv_median_best_estimators": lgbm_rounds,
         "lgbm_final_estimators": lgbm_final_rounds,
         "lgbm_early_stopping": {
             "maximum_rounds": MAX_BOOSTING_ROUNDS,

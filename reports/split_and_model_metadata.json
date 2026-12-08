@@ -21,7 +21,6 @@
       "reg_lambda": 0.06338653441536259
     }
   },
-  "lgbm_cv_mean_best_estimators": 197,
   "lgbm_final_estimators": 126,
   "lgbm_early_stopping": {
     "maximum_rounds": 1500,
@@ -97,5 +96,6 @@
       "permutation_repeats": 5,
       "household_bootstrap_replicates": 1000
     }
-  }
+  },
+  "lgbm_cv_median_best_estimators": 197
 }

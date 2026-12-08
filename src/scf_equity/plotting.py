@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import warnings
 from pathlib import Path
+from typing import Any
 
 import matplotlib
 
@@ -336,7 +338,7 @@ def plot_lorenz(
             "#999999",
         )
     )
-    offsets = np.linspace(-16, 16, len(curves))
+    offsets = (-16, 16, 0, 0)
     for offset, (label, population, outcome, color) in zip(
         offsets, curves, strict=True
     ):
@@ -347,11 +349,12 @@ def plot_lorenz(
         ax.annotate(
             label,
             (0.82, y_value),
-            xytext=(6, float(offset)),
+            xytext=(-6, float(offset)),
             textcoords="offset points",
             color=color,
             fontsize=8,
             va="center",
+            ha="right",
         )
     ax.set(
         title=title or "Model ranking concentrates equity holdings",
@@ -375,10 +378,11 @@ def plot_lgbm_learning_curve(
     valid = history.get("valid_0", {}).get("cross_entropy", [])
     if not train or not valid:
         raise ValueError("LightGBM history must contain train and validation metrics")
-    rounds = np.arange(1, min(len(train), len(valid)) + 1)
+    training_rounds = np.arange(1, len(train) + 1)
+    validation_rounds = np.arange(1, len(valid) + 1)
     fig, ax = plt.subplots(figsize=(7.2, 4.6))
-    ax.plot(rounds, train[: len(rounds)], label="Training", color="#4C72B0")
-    ax.plot(rounds, valid[: len(rounds)], label="Inner validation", color="#DD8452")
+    ax.plot(training_rounds, train, label="Training", color="#4C72B0")
+    ax.plot(validation_rounds, valid, label="Inner validation", color="#DD8452")
     ax.axvline(
         best_iteration,
         color="#555555",
@@ -469,6 +473,13 @@ def plot_pdp_and_ale(
     categorical_selected = [
         feature for feature in selected if feature in CATEGORICAL_FEATURES
     ]
+    central_quantiles = np.linspace(0.05, 0.95, 25)
+    numeric_splits = {
+        feature: np.unique(
+            sample[feature].dropna().quantile(central_quantiles).to_numpy()
+        ).tolist()
+        for feature in numerical_selected
+    }
     profiles: dict[str, pd.DataFrame] = {}
     for name, explainer in explainers.items():
         parts: list[pd.DataFrame] = []
@@ -477,15 +488,30 @@ def plot_pdp_and_ale(
             ("categorical", categorical_selected),
         ):
             if variables:
-                profile = explainer.model_profile(
-                    type="partial",
-                    variables=variables,
-                    variable_type=variable_type,
-                    N=None,
-                    grid_points=25,
-                    random_state=SEED,
-                    verbose=False,
+                profile_options: dict[str, Any] = (
+                    {
+                        "variable_splits": {
+                            feature: numeric_splits[feature] for feature in variables
+                        }
+                    }
+                    if variable_type == "numerical"
+                    else {"variables": variables}
                 )
+                with warnings.catch_warnings():
+                    warnings.filterwarnings(
+                        "ignore",
+                        message="Parameter `variable_splits` overrides `variables`.*",
+                        category=UserWarning,
+                    )
+                    profile = explainer.model_profile(
+                        type="partial",
+                        variable_type=variable_type,
+                        N=None,
+                        grid_points=25,
+                        random_state=SEED,
+                        verbose=False,
+                        **profile_options,
+                    )
                 parts.append(profile.result)
         profiles[name] = pd.concat(parts, ignore_index=True)
 
@@ -626,7 +652,7 @@ def plot_feature_importance(
         .head(12)
         .tolist()
     )
-    fig, axes = plt.subplots(1, 2, figsize=(11.5, 6.2), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 6.2), sharex=True, sharey=True)
     for ax, model_name in zip(axes, ("GLM", "LGBM"), strict=True):
         values = (
             importance.loc[

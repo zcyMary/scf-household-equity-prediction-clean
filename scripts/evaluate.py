@@ -117,7 +117,7 @@ def main() -> None:
         test_predictions,
         test[WEIGHT].to_numpy(),
         figure_dir / "lorenz_gini.png",
-        title="Both models rank households above random; LightGBM ranks best",
+        title="Both models rank households similarly, well above random",
     )
 
     test_frame = test[[GROUP, "YEAR", "INCOME", WEIGHT, TARGET]].copy()
@@ -201,7 +201,10 @@ def main() -> None:
         weights.iloc[train_idx].to_numpy(),
         importance,
         figure_dir,
-        title="Asset and home-equity profiles differ substantially by model",
+        title=(
+            "In the central wealth range GLM rises more; "
+            "higher home equity lowers predictions"
+        ),
     )
     history_path = reports_dir() / "lgbm_training_history.json"
     metadata_path = reports_dir() / "split_and_model_metadata.json"
