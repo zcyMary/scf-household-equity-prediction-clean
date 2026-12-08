@@ -1,0 +1,32 @@
+{
+  "seed": 42,
+  "test_size_by_household": 0.2,
+  "cv_splitter": "GroupKFold(n_splits=5, shuffle=True, random_state=SEED)",
+  "train_rows": 222433,
+  "test_rows": 55628,
+  "train_households": 44534,
+  "test_households": 11134,
+  "train_test_household_intersection": 0,
+  "main_model_parameters": {
+    "GLM": {
+      "model__alpha": 0.0001236658253013084,
+      "model__l1_ratio": 0.5
+    },
+    "LGBM": {
+      "colsample_bytree": 1.0,
+      "learning_rate": 0.05,
+      "min_child_samples": 60,
+      "min_child_weight": 1.382623217936987,
+      "num_leaves": 63,
+      "reg_lambda": 0.03387255565852149
+    }
+  },
+  "lgbm_final_estimators": 123,
+  "lgbm_early_stopping": {
+    "maximum_rounds": 1500,
+    "patience": 100,
+    "validation_groups_fraction_of_outer_train": 0.1,
+    "validation_source": "inner household-group split within each CV training fold"
+  },
+  "test_set_used_for_tuning": false
+}

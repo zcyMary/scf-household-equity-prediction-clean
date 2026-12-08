@@ -1,0 +1,13 @@
+year,rows_raw,households_raw,rows_fin_zero_or_negative,rows_target_outside_0_1,rows_missing_or_nonpositive_weight,rows_modelled,households_modelled
+1989,0,0,0,0,0,0,0
+1992,0,0,0,0,0,0,0
+1995,0,0,0,0,0,0,0
+1998,0,0,0,0,0,0,0
+2001,0,0,0,0,0,0,0
+2004,0,0,0,0,0,0,0
+2007,0,0,0,0,0,0,0
+2010,0,0,0,0,0,0,0
+2013,0,0,0,0,0,0,0
+2016,0,0,0,0,0,0,0
+2019,0,0,0,0,0,0,0
+2022,0,0,0,0,0,0,0

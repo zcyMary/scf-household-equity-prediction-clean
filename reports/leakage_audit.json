@@ -1,0 +1,24 @@
+{
+  "excluded_from_features": [
+    "EQUITY",
+    "FIN",
+    "STOCKS",
+    "HSTOCKS",
+    "NSTOCKS",
+    "DEQ",
+    "RETEQ",
+    "STMUTF",
+    "COMUTF",
+    "NMMF",
+    "HEQUITY",
+    "EQUITINC",
+    "KGSTMF",
+    "HBROK",
+    "HTRAD",
+    "NTRAD",
+    "WILSH",
+    "INTDIVINC",
+    "KGINC"
+  ],
+  "reason": "Direct target components, ownership/trading proxies, or equity-related income."
+}
