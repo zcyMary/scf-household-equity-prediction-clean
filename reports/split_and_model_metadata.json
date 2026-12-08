@@ -21,12 +21,81 @@
       "reg_lambda": 0.06338653441536259
     }
   },
-  "lgbm_final_estimators": 197,
+  "lgbm_cv_mean_best_estimators": 197,
+  "lgbm_final_estimators": 126,
   "lgbm_early_stopping": {
     "maximum_rounds": 1500,
     "patience": 100,
     "validation_groups_fraction_of_outer_train": 0.1,
-    "validation_source": "inner household-group split within each CV training fold"
+    "validation_source": "inner household-group split within training households; test households excluded",
+    "selected_best_iteration": 126,
+    "stopped_round": 226
   },
-  "test_set_used_for_tuning": false
+  "test_set_used_for_tuning": false,
+  "config": {
+    "random_state": 42,
+    "test_size_by_household": 0.2,
+    "cross_validation": {
+      "folds": 5
+    },
+    "lightgbm": {
+      "inner_validation_size": 0.1,
+      "maximum_boosting_rounds": 1500,
+      "early_stopping_patience": 100
+    },
+    "search": {
+      "glm": {
+        "iterations": 12,
+        "alpha_loguniform": [
+          0.0001,
+          1.0
+        ],
+        "l1_ratio": [
+          0.0,
+          0.25,
+          0.5,
+          0.75,
+          1.0
+        ]
+      },
+      "lightgbm": {
+        "iterations": 12,
+        "learning_rate": [
+          0.03,
+          0.05,
+          0.08,
+          0.1
+        ],
+        "num_leaves": [
+          15,
+          31,
+          63,
+          127
+        ],
+        "min_child_weight_loguniform": [
+          0.001,
+          10.0
+        ],
+        "min_child_samples": [
+          30,
+          60,
+          100,
+          150
+        ],
+        "colsample_bytree": [
+          0.75,
+          0.9,
+          1.0
+        ],
+        "reg_lambda_loguniform": [
+          0.001,
+          10.0
+        ]
+      }
+    },
+    "evaluation": {
+      "permutation_repeats": 5,
+      "household_bootstrap_replicates": 1000
+    }
+  }
 }

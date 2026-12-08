@@ -9,6 +9,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 
+import dalex
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import numpy as np
@@ -19,9 +20,12 @@ from scf_equity.evaluation import calibration_table
 from scf_equity.preprocessing import (
     CATEGORICAL_FEATURES,
     NUMERIC_FEATURES,
+    SEED,
     TARGET,
     WEIGHT,
 )
+
+MODEL_COLORS = {"GLM": "#4C72B0", "LGBM": "#DD8452"}
 
 OCCAT1_PDP_LABELS = {
     "1": "Employee",
@@ -145,7 +149,7 @@ def plot_amount_transforms(frame: pd.DataFrame, output: Path) -> None:
         values = (
             pd.to_numeric(frame[feature], errors="coerce")
             .dropna()
-            .sample(n=min(5_000, frame[feature].notna().sum()), random_state=42)
+            .sample(n=min(5_000, frame[feature].notna().sum()), random_state=SEED)
             .to_numpy()
         )
         signed_log = np.sign(values) * np.log1p(np.abs(values))
@@ -209,6 +213,7 @@ def plot_calibration(
     weights: np.ndarray,
     model_name: str,
     output: Path,
+    title: str | None = None,
 ) -> pd.DataFrame:
     """Create a 20-bin weighted calibration plot with a hexbin companion panel."""
     table = calibration_table(actual, predicted, weights, bins=20)
@@ -225,7 +230,7 @@ def plot_calibration(
         label="Weighted bin means",
     )
     ax.set(
-        title=f"{model_name}: calibration by prediction ventile",
+        title=title or f"{model_name}: calibration by prediction ventile",
         xlabel="Weighted mean prediction",
         ylabel="Weighted mean actual",
     )
@@ -252,6 +257,150 @@ def plot_calibration(
     fig.colorbar(hb, ax=axes[1], label="Sum of survey weights (log scale)")
     _save(fig, output)
     return table
+
+
+def plot_calibration_comparison(
+    actual: np.ndarray,
+    predictions: dict[str, np.ndarray],
+    weights: np.ndarray,
+    output: Path,
+    title: str | None = None,
+) -> dict[str, pd.DataFrame]:
+    """Compare weighted calibration curves in one panel with direct labels."""
+    fig, ax = plt.subplots(figsize=(6.8, 5.2))
+    ax.plot([0, 1], [0, 1], linestyle="--", color="#777777", linewidth=1)
+    tables: dict[str, pd.DataFrame] = {}
+    for name, prediction in predictions.items():
+        table = calibration_table(actual, prediction, weights, bins=20)
+        tables[name] = table
+        color = MODEL_COLORS.get(name, "#333333")
+        ax.plot(
+            table["mean_predicted"],
+            table["mean_actual"],
+            marker="o",
+            markersize=3,
+            color=color,
+        )
+        ax.annotate(
+            name,
+            (table["mean_predicted"].iloc[-1], table["mean_actual"].iloc[-1]),
+            xytext=(6, 0),
+            textcoords="offset points",
+            color=color,
+            va="center",
+            fontsize=9,
+        )
+    ax.set(
+        title=title or "Weighted calibration across prediction ranges",
+        xlabel="Weighted mean prediction",
+        ylabel="Weighted mean actual",
+        xlim=(0, 1),
+        ylim=(0, 1),
+    )
+    ax.grid(alpha=0.2)
+    _save(fig, output)
+    return tables
+
+
+def plot_lorenz(
+    actual: np.ndarray,
+    predictions: dict[str, np.ndarray],
+    weights: np.ndarray,
+    output: Path,
+    title: str | None = None,
+) -> None:
+    """Plot model, ideal, and random weighted Lorenz curves with direct labels."""
+    from scf_equity.evaluation import (
+        normalized_weighted_gini,
+        weighted_lorenz_curve,
+    )
+
+    y = np.asarray(actual, dtype=float)
+    w = np.asarray(weights, dtype=float)
+    fig, ax = plt.subplots(figsize=(6.5, 5.2))
+    ax.plot([0, 1], [0, 1], linestyle="--", color="#999999", linewidth=1)
+    curves: list[tuple[str, np.ndarray, np.ndarray, str]] = []
+    for name, prediction in predictions.items():
+        population, outcome = weighted_lorenz_curve(y, prediction, w)
+        color = MODEL_COLORS.get(name, "#333333")
+        ax.plot(population, outcome, color=color, linewidth=1.8)
+        curves.append((name, population, outcome, color))
+    oracle_x, oracle_y = weighted_lorenz_curve(y, y, w)
+    ax.plot(oracle_x, oracle_y, color="#55A868", linewidth=1.8)
+    curves.append(("Ideal ranking (Gini=1)", oracle_x, oracle_y, "#55A868"))
+    curves.append(
+        (
+            "Random ranking (Gini=0)",
+            np.array([0.0, 1.0]),
+            np.array([0.0, 1.0]),
+            "#999999",
+        )
+    )
+    offsets = np.linspace(-16, 16, len(curves))
+    for offset, (label, population, outcome, color) in zip(
+        offsets, curves, strict=True
+    ):
+        y_value = float(np.interp(0.82, population, outcome))
+        if label in predictions:
+            gini = normalized_weighted_gini(y, predictions[label], w)
+            label = f"{label} (Gini={gini:.2f})"
+        ax.annotate(
+            label,
+            (0.82, y_value),
+            xytext=(6, float(offset)),
+            textcoords="offset points",
+            color=color,
+            fontsize=8,
+            va="center",
+        )
+    ax.set(
+        title=title or "Model ranking concentrates equity holdings",
+        xlabel="Cumulative share of households (survey-weighted)",
+        ylabel="Cumulative share of equity holdings (survey-weighted)",
+        xlim=(0, 1),
+        ylim=(0, 1),
+    )
+    ax.grid(alpha=0.2)
+    _save(fig, output)
+
+
+def plot_lgbm_learning_curve(
+    history: dict,
+    best_iteration: int,
+    output: Path,
+    title: str | None = None,
+) -> None:
+    """Plot LightGBM train and inner-validation cross-entropy by boosting round."""
+    train = history.get("training", {}).get("cross_entropy", [])
+    valid = history.get("valid_0", {}).get("cross_entropy", [])
+    if not train or not valid:
+        raise ValueError("LightGBM history must contain train and validation metrics")
+    rounds = np.arange(1, min(len(train), len(valid)) + 1)
+    fig, ax = plt.subplots(figsize=(7.2, 4.6))
+    ax.plot(rounds, train[: len(rounds)], label="Training", color="#4C72B0")
+    ax.plot(rounds, valid[: len(rounds)], label="Inner validation", color="#DD8452")
+    ax.axvline(
+        best_iteration,
+        color="#555555",
+        linestyle="--",
+        label=f"Best iteration: {best_iteration}",
+    )
+    stopped_iteration = len(valid)
+    if stopped_iteration > best_iteration:
+        ax.axvline(
+            stopped_iteration,
+            color="#777777",
+            linestyle=":",
+            label=f"Stopped after patience: {stopped_iteration}",
+        )
+    ax.set(
+        title=title or "LightGBM early stopping on a household-grouped split",
+        xlabel="Boosting round",
+        ylabel="Weighted cross-entropy",
+    )
+    ax.legend(frameon=False)
+    ax.grid(alpha=0.2)
+    _save(fig, output)
 
 
 def _weighted_quantile(
@@ -284,86 +433,132 @@ def plot_pdp_and_ale(
     weights: np.ndarray,
     importance: pd.DataFrame,
     figure_dir: Path,
+    title: str | None = None,
 ) -> tuple[list[str], str]:
-    """Plot PDPs for the five leading LGBM features and a numeric univariate ALE."""
+    """Plot DALEX PDPs for leading features and a numeric univariate ALE."""
     lgbm_rank = importance.loc[importance["model"].eq("LGBM")].sort_values(
         "importance", ascending=False
     )
     selected = lgbm_rank["feature"].head(5).tolist()
     if len(selected) < 5:
         raise ValueError("At least five LGBM feature-importance rows are required")
-    sample = X.sample(n=min(900, len(X)), random_state=42)
-    sample_weights = pd.Series(weights, index=X.index).loc[sample.index].to_numpy()
-    quantiles = np.linspace(0.05, 0.95, 7)
+    rng = np.random.default_rng(SEED)
+    probabilities = np.asarray(weights, dtype=float)
+    probabilities = probabilities / probabilities.sum()
+    sampled_rows = rng.choice(
+        len(X), size=min(900, len(X)), replace=True, p=probabilities
+    )
+    sample = X.iloc[sampled_rows].reset_index(drop=True)
+    # DALEX model_profile averages rows equally. Probability-proportional-to-weight
+    # sampling makes this reference sample approximate the SCF weighted population.
+    sample_weights = np.ones(len(sample), dtype=float)
+    explainers = {
+        name: dalex.Explainer(
+            model=pipeline,
+            data=sample,
+            predict_function=lambda model, data: model.predict(data),
+            verbose=False,
+            precalculate=False,
+            label=name,
+        )
+        for name, pipeline in models.items()
+    }
+    numerical_selected = [
+        feature for feature in selected if feature in NUMERIC_FEATURES
+    ]
+    categorical_selected = [
+        feature for feature in selected if feature in CATEGORICAL_FEATURES
+    ]
+    profiles: dict[str, pd.DataFrame] = {}
+    for name, explainer in explainers.items():
+        parts: list[pd.DataFrame] = []
+        for variable_type, variables in (
+            ("numerical", numerical_selected),
+            ("categorical", categorical_selected),
+        ):
+            if variables:
+                profile = explainer.model_profile(
+                    type="partial",
+                    variables=variables,
+                    variable_type=variable_type,
+                    N=None,
+                    grid_points=25,
+                    random_state=SEED,
+                    verbose=False,
+                )
+                parts.append(profile.result)
+        profiles[name] = pd.concat(parts, ignore_index=True)
+
     fig, axes = plt.subplots(2, 3, figsize=(12, 7), squeeze=False)
     for ax, feature in zip(axes.flat[: len(selected)], selected, strict=True):
-        grid: list[object]
         if feature in CATEGORICAL_FEATURES:
-            values = sample[feature].astype("string").fillna("Missing")
-            weight_by_category = (
-                pd.Series(sample_weights).groupby(values.to_numpy()).sum()
-            )
-            categories = weight_by_category.index.tolist()
-            if feature == "RISK_TOLERANCE":
-                preferred = ["none", "middle_or_missing", "higher", "inconsistent"]
-                grid = [value for value in preferred if value in categories]
-                grid += [value for value in categories if value not in grid]
-            else:
-                try:
-                    grid = sorted(categories, key=lambda value: float(str(value)))
-                except ValueError:
-                    grid = weight_by_category.sort_values(
-                        ascending=False
-                    ).index.tolist()
-        else:
-            valid = sample[feature].notna().to_numpy()
-            grid = np.unique(
-                _weighted_quantile(
-                    sample.loc[valid, feature].to_numpy(),
-                    sample_weights[valid],
-                    quantiles,
-                )
-            ).tolist()
-        for name, pipeline in models.items():
-            means = []
-            for value in grid:
-                scenario = sample.copy()
-                scenario[feature] = value
-                prediction = pipeline.predict(scenario)
-                means.append(float(np.average(prediction, weights=sample_weights)))
-            positions = np.arange(len(grid))
-            if feature in CATEGORICAL_FEATURES:
-                offset = (list(models).index(name) - (len(models) - 1) / 2) * 0.08
-                ax.scatter(means, positions + offset, label=name, s=18)
-            else:
-                order = np.argsort(np.asarray(grid, dtype=float))
-                positions = positions[order]
-                ordered_means = np.asarray(means)[order]
-                numeric_grid = np.asarray(grid, dtype=float)[order]
-                ax.plot(
-                    numeric_grid, ordered_means, marker="o", markersize=3, label=name
-                )
-        ax.set(title=feature)
-        if feature in CATEGORICAL_FEATURES:
+            reference_profile = profiles[next(iter(models))]
+            categories = reference_profile.loc[
+                reference_profile["_vname_"].eq(feature), "_x_"
+            ].tolist()
             labels = [
                 OCCAT1_PDP_LABELS.get(str(value), str(value).replace("_", " "))
                 if feature == "OCCAT1"
                 else str(value).replace("_", " ")
-                for value in grid
+                for value in categories
             ]
-            ax.set_yticks(np.arange(len(grid)), labels)
-            ax.set_ylim(len(grid) - 0.5, -0.5)
+            positions = np.arange(len(categories))
+            for name in models:
+                part = profiles[name].loc[profiles[name]["_vname_"].eq(feature)]
+                offset = (list(models).index(name) - (len(models) - 1) / 2) * 0.08
+                ax.scatter(
+                    part["_yhat_"],
+                    positions + offset,
+                    label=name,
+                    s=18,
+                    color=MODEL_COLORS.get(name, "#333333"),
+                )
+                if ax is axes.flat[0]:
+                    ax.annotate(
+                        name,
+                        (float(part["_yhat_"].iloc[-1]), float(positions[-1] + offset)),
+                        xytext=(5, 8 if name == "GLM" else -8),
+                        textcoords="offset points",
+                        color=MODEL_COLORS.get(name, "#333333"),
+                        fontsize=8,
+                    )
+            ax.set_yticks(positions, labels)
+            ax.set_ylim(len(categories) - 0.5, -0.5)
             ax.set_xlabel("Average predicted share")
             ax.set_ylabel("Observed category")
             ax.tick_params(axis="y", labelsize=6)
         else:
+            for name in models:
+                part = (
+                    profiles[name]
+                    .loc[profiles[name]["_vname_"].eq(feature)]
+                    .sort_values("_x_")
+                )
+                ax.plot(
+                    part["_x_"],
+                    part["_yhat_"],
+                    marker="o",
+                    markersize=3,
+                    label=name,
+                    color=MODEL_COLORS.get(name, "#333333"),
+                )
+                if ax is axes.flat[0]:
+                    ax.annotate(
+                        name,
+                        (float(part["_x_"].iloc[-1]), float(part["_yhat_"].iloc[-1])),
+                        xytext=(5, 8 if name == "GLM" else -8),
+                        textcoords="offset points",
+                        color=MODEL_COLORS.get(name, "#333333"),
+                        fontsize=8,
+                    )
+            ax.ticklabel_format(axis="x", style="sci", scilimits=(-2, 3))
+        ax.set(title=feature)
+        if feature in NUMERIC_FEATURES:
             ax.set_ylabel("Average predicted share")
             ax.set_xlabel("Feature value (actual scale)")
-            ax.ticklabel_format(axis="x", style="sci", scilimits=(-2, 3))
         ax.grid(alpha=0.2)
-    axes.flat[0].legend(frameon=False, fontsize=8)
     axes.flat[-1].set_visible(False)
-    fig.suptitle("Partial dependence for the five leading LGBM features")
+    fig.suptitle(title or "Partial dependence for the five leading LightGBM features")
     fig.tight_layout(rect=(0, 0, 1, 0.96))
     _save(fig, figure_dir / "partial_dependence.png")
 
@@ -401,7 +596,14 @@ def plot_pdp_and_ale(
         ale = np.cumsum(local)
         if len(ale):
             ale -= np.average(ale)
-            ax.plot(midpoints, ale, marker="o", markersize=3, label=name)
+            ax.plot(
+                midpoints,
+                ale,
+                marker="o",
+                markersize=3,
+                label=name,
+                color=MODEL_COLORS.get(name, "#333333"),
+            )
     ax.axhline(0, color="#555555", linewidth=0.8)
     ax.set(
         title=f"Accumulated local effect: {ale_feature} (5th-95th percentile)",
@@ -414,24 +616,36 @@ def plot_pdp_and_ale(
     return selected, ale_feature
 
 
-def plot_feature_importance(importance: pd.DataFrame, output: Path) -> None:
+def plot_feature_importance(
+    importance: pd.DataFrame, output: Path, title: str | None = None
+) -> None:
     """Plot top grouped feature importance for GLM and LGBM side by side."""
-    top_features = (
-        importance.groupby("feature", observed=True)["importance"]
-        .max()
-        .nlargest(12)
-        .index
+    lgbm_rank = (
+        importance.loc[importance["model"].eq("LGBM")]
+        .sort_values("importance", ascending=False)["feature"]
+        .head(12)
+        .tolist()
     )
-    view = importance.loc[importance["feature"].isin(top_features)]
-    pivot = view.pivot(index="feature", columns="model", values="importance").fillna(0)
-    fig, ax = plt.subplots(figsize=(8.4, 6.2))
-    pivot.sort_values("LGBM" if "LGBM" in pivot else pivot.columns[0]).plot.barh(
-        ax=ax, color=["#4C72B0", "#DD8452"][: len(pivot.columns)]
-    )
-    ax.set(
-        title="Grouped feature importance by model",
-        xlabel="Increase in holdout weighted binomial deviance after permutation",
-        ylabel="Feature",
-    )
-    ax.grid(axis="x", alpha=0.2)
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 6.2), sharey=True)
+    for ax, model_name in zip(axes, ("GLM", "LGBM"), strict=True):
+        values = (
+            importance.loc[
+                importance["model"].eq(model_name)
+                & importance["feature"].isin(lgbm_rank)
+            ]
+            .set_index("feature")["importance"]
+            .reindex(lgbm_rank)
+            .fillna(0)
+        )
+        ax.barh(
+            np.arange(len(lgbm_rank)),
+            values,
+            color=MODEL_COLORS[model_name],
+        )
+        ax.set_title(model_name)
+        ax.set_xlabel("Increase in weighted deviance")
+        ax.grid(axis="x", alpha=0.2)
+    axes[0].set_yticks(np.arange(len(lgbm_rank)), lgbm_rank)
+    axes[0].invert_yaxis()
+    fig.suptitle(title or "Household-block permutation importance on the test set")
     _save(fig, output)

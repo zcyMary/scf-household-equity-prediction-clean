@@ -21,7 +21,10 @@ from sklearn.pipeline import Pipeline
 from scf_equity.evaluation import binomial_deviance, weighted_metrics
 from scf_equity.models import feature_columns, make_estimator, make_preprocessor
 from scf_equity.paths import data_dir, models_dir, reports_dir
-from scf_equity.plotting import plot_glm_regularization_search
+from scf_equity.plotting import (
+    plot_glm_regularization_search,
+    plot_lgbm_learning_curve,
+)
 from scf_equity.preprocessing import (
     GROUP,
     NUMERIC_FEATURES,
@@ -30,40 +33,44 @@ from scf_equity.preprocessing import (
     TEST_SIZE,
     WEIGHT,
 )
+from scf_equity.settings import get_config
 from scf_equity.splitting import household_holdout_indices
 from scf_equity.tuning import tune_grouped_cv
 
-N_SPLITS = 5
-INNER_VALIDATION_SIZE = 0.10
-MAX_BOOSTING_ROUNDS = 1_500
-EARLY_STOPPING_ROUNDS = 100
-GLM_SEARCH_ITERATIONS = 12
-LGBM_SEARCH_ITERATIONS = 12
+CONFIG = get_config()
+CV_FOLDS = int(CONFIG["cross_validation"]["folds"])
+INNER_VALIDATION_SIZE = float(CONFIG["lightgbm"]["inner_validation_size"])
+MAX_BOOSTING_ROUNDS = int(CONFIG["lightgbm"]["maximum_boosting_rounds"])
+EARLY_STOPPING_ROUNDS = int(CONFIG["lightgbm"]["early_stopping_patience"])
 
 
 def _candidate_sets() -> dict[str, list[dict[str, Any]]]:
     """Create seeded GLM and LGBM candidates within documented search ranges."""
+    glm_config = CONFIG["search"]["glm"]
+    lgbm_config = CONFIG["search"]["lightgbm"]
     glm = list(
         ParameterSampler(
             {
-                "model__alpha": loguniform(1e-4, 1.0),
-                "model__l1_ratio": [0.0, 0.25, 0.5, 0.75, 1.0],
+                "model__alpha": loguniform(*glm_config["alpha_loguniform"]),
+                "model__l1_ratio": glm_config["l1_ratio"],
             },
-            n_iter=GLM_SEARCH_ITERATIONS,
+            n_iter=int(glm_config["iterations"]),
             random_state=SEED,
         )
     )
     lgbm = list(
         ParameterSampler(
             {
-                "learning_rate": [0.03, 0.05, 0.08, 0.1],
-                "num_leaves": [15, 31, 63, 127],
-                "min_child_weight": loguniform(1e-3, 10.0),
-                "min_child_samples": [30, 60, 100, 150],
-                "colsample_bytree": [0.75, 0.9, 1.0],
-                "reg_lambda": loguniform(1e-3, 10.0),
+                "learning_rate": lgbm_config["learning_rate"],
+                "num_leaves": lgbm_config["num_leaves"],
+                "min_child_weight": loguniform(
+                    *lgbm_config["min_child_weight_loguniform"]
+                ),
+                "min_child_samples": lgbm_config["min_child_samples"],
+                "colsample_bytree": lgbm_config["colsample_bytree"],
+                "reg_lambda": loguniform(*lgbm_config["reg_lambda_loguniform"]),
             },
-            n_iter=LGBM_SEARCH_ITERATIONS,
+            n_iter=int(lgbm_config["iterations"]),
             random_state=SEED,
         )
     )
@@ -98,7 +105,7 @@ def _search_glm(
         return estimator.predict(features.iloc[valid_idx]), None
 
     best, _, table = tune_grouped_cv(
-        "GLM", X, y, groups, weights, candidates, fit_fold, n_splits=N_SPLITS
+        "GLM", X, y, groups, weights, candidates, fit_fold, n_splits=CV_FOLDS
     )
     return best, table
 
@@ -164,7 +171,7 @@ def _search_lgbm(
         )
 
     best, rounds, table = tune_grouped_cv(
-        "LGBM", X, y, groups, weights, candidates, fit_fold, n_splits=N_SPLITS
+        "LGBM", X, y, groups, weights, candidates, fit_fold, n_splits=CV_FOLDS
     )
     if rounds is None:
         raise AssertionError("LightGBM search did not record early-stopping rounds")
@@ -182,10 +189,10 @@ def _split_comparison(
     results: list[dict[str, float | int | str]] = []
     splitters = {
         "Random row KFold (implicates can overlap)": KFold(
-            n_splits=N_SPLITS, shuffle=True, random_state=SEED
+            n_splits=CV_FOLDS, shuffle=True, random_state=SEED
         ),
         "Household GroupKFold (family-separated)": GroupKFold(
-            n_splits=N_SPLITS, shuffle=True, random_state=SEED
+            n_splits=CV_FOLDS, shuffle=True, random_state=SEED
         ),
     }
     for name, splitter in splitters.items():
@@ -256,6 +263,67 @@ def _fit_and_save(
     return pipeline
 
 
+def _monitor_lgbm(
+    X: pd.DataFrame,
+    y: pd.Series,
+    groups: pd.Series,
+    weights: pd.Series,
+    parameters: dict[str, Any],
+) -> tuple[int, dict[str, Any]]:
+    """Select final boosting rounds and record metrics on a train-only group split."""
+    splitter = GroupShuffleSplit(
+        n_splits=1, test_size=INNER_VALIDATION_SIZE, random_state=SEED
+    )
+    fit_idx, valid_idx = next(splitter.split(X, y, groups=groups))
+    preprocessor = make_preprocessor("LGBM")
+    fit_X = preprocessor.fit_transform(X.iloc[fit_idx])
+    valid_X = preprocessor.transform(X.iloc[valid_idx])
+    estimator = LGBMRegressor(
+        objective="cross_entropy",
+        metric="cross_entropy",
+        n_estimators=MAX_BOOSTING_ROUNDS,
+        random_state=SEED,
+        n_jobs=-1,
+        verbosity=-1,
+        deterministic=True,
+        force_col_wise=True,
+        **parameters,
+    )
+    estimator.fit(
+        fit_X,
+        y.iloc[fit_idx],
+        sample_weight=weights.iloc[fit_idx],
+        eval_X=(valid_X,),
+        eval_y=(y.iloc[valid_idx],),
+        eval_sample_weight=[weights.iloc[valid_idx]],
+        callbacks=[
+            early_stopping(EARLY_STOPPING_ROUNDS, verbose=False),
+            log_evaluation(0),
+        ],
+    )
+    history = estimator.evals_result_
+    best_iteration = int(estimator.best_iteration_ or estimator.n_estimators)
+    validation_curve = history["valid_0"]["cross_entropy"]
+    fit_y = y.iloc[fit_idx].to_numpy(dtype=float)
+    fit_weight = weights.iloc[fit_idx].to_numpy(dtype=float)
+    training_curve: list[float] = []
+    for iteration in range(1, len(validation_curve) + 1):
+        fit_prediction = np.clip(
+            estimator.booster_.predict(fit_X, num_iteration=iteration),
+            1e-8,
+            1 - 1e-8,
+        )
+        loss = -(
+            fit_y * np.log(fit_prediction) + (1 - fit_y) * np.log(1 - fit_prediction)
+        )
+        training_curve.append(float(np.average(loss, weights=fit_weight)))
+    history = {
+        "training": {"cross_entropy": training_curve},
+        "valid_0": history["valid_0"],
+    }
+    return best_iteration, history
+
+
 def main() -> None:
     """Tune on household training groups, refit, and save all model artifacts."""
     frame = pd.read_parquet(data_dir() / "prepared_scf.parquet")
@@ -284,6 +352,17 @@ def main() -> None:
     )
     lgbm_parameters, lgbm_rounds, lgbm_cv = _search_lgbm(
         X_train, y_train, groups_train, weights_train, candidates["LGBM"]
+    )
+    lgbm_final_rounds, lgbm_history = _monitor_lgbm(
+        X_train, y_train, groups_train, weights_train, lgbm_parameters
+    )
+    (reports_dir() / "lgbm_training_history.json").write_text(
+        json.dumps(lgbm_history, indent=2) + "\n", encoding="utf-8"
+    )
+    plot_lgbm_learning_curve(
+        lgbm_history,
+        lgbm_final_rounds,
+        reports_dir() / "figures" / "lgbm_learning_curve.png",
     )
     search_results = pd.concat([glm_cv, lgbm_cv], ignore_index=True)
     search_results.to_csv(reports_dir() / "cv_search_results.csv", index=False)
@@ -315,7 +394,7 @@ def main() -> None:
     split_comparison.to_csv(reports_dir() / "split_leakage_comparison.csv", index=False)
 
     selected_parameters = {"GLM": glm_parameters, "LGBM": lgbm_parameters}
-    iterations_by_model = {"GLM": None, "LGBM": lgbm_rounds}
+    iterations_by_model = {"GLM": None, "LGBM": lgbm_final_rounds}
     for model_name in ("GLM", "LGBM"):
         print(f"Refitting {model_name} on all training households.", flush=True)
         _fit_and_save(
@@ -380,21 +459,28 @@ def main() -> None:
     metadata = {
         "seed": SEED,
         "test_size_by_household": TEST_SIZE,
-        "cv_splitter": "GroupKFold(n_splits=5, shuffle=True, random_state=SEED)",
+        "cv_splitter": (
+            f"GroupKFold(n_splits={CV_FOLDS}, shuffle=True, random_state=SEED)"
+        ),
         "train_rows": int(len(train_idx)),
         "test_rows": int(len(test_idx)),
         "train_households": int(len(train_groups)),
         "test_households": int(len(test_groups)),
         "train_test_household_intersection": 0,
         "main_model_parameters": selected_parameters,
-        "lgbm_final_estimators": lgbm_rounds,
+        "config": CONFIG,
+        "lgbm_cv_mean_best_estimators": lgbm_rounds,
+        "lgbm_final_estimators": lgbm_final_rounds,
         "lgbm_early_stopping": {
             "maximum_rounds": MAX_BOOSTING_ROUNDS,
             "patience": EARLY_STOPPING_ROUNDS,
             "validation_groups_fraction_of_outer_train": INNER_VALIDATION_SIZE,
             "validation_source": (
-                "inner household-group split within each CV training fold"
+                "inner household-group split within training households; "
+                "test households excluded"
             ),
+            "selected_best_iteration": lgbm_final_rounds,
+            "stopped_round": len(lgbm_history["valid_0"]["cross_entropy"]),
         },
         "test_set_used_for_tuning": False,
     }

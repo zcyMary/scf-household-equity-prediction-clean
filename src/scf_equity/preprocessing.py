@@ -6,9 +6,10 @@ import numpy as np
 import pandas as pd
 
 from scf_equity.data import YEARS
+from scf_equity.settings import get_config
 
-SEED = 42
-TEST_SIZE = 0.20
+SEED = int(get_config()["random_state"])
+TEST_SIZE = float(get_config()["test_size_by_household"])
 TARGET = "EQ_SHARE"
 WEIGHT = "WGT"
 GROUP = "HOUSEHOLD_ID"

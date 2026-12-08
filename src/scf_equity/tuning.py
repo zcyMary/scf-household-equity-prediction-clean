@@ -12,6 +12,9 @@ from sklearn.model_selection import GroupKFold
 
 from scf_equity.evaluation import binomial_deviance
 from scf_equity.preprocessing import SEED
+from scf_equity.settings import get_config
+
+CV_FOLDS = int(get_config()["cross_validation"]["folds"])
 
 FoldFit = Callable[
     [
@@ -35,7 +38,7 @@ def tune_grouped_cv(
     weights: pd.Series,
     candidates: list[dict[str, Any]],
     fit_fold: FoldFit,
-    n_splits: int = 5,
+    n_splits: int = CV_FOLDS,
     random_state: int = SEED,
 ) -> tuple[dict[str, Any], int | None, pd.DataFrame]:
     """Score candidate parameters with pooled out-of-fold weighted deviance.

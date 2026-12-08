@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from glum import BinomialDistribution
 
-from scf_equity.preprocessing import WEIGHT
+from scf_equity.preprocessing import SEED, WEIGHT
 
 
 class FramePredictor(Protocol):
@@ -30,6 +30,49 @@ def binomial_deviance(
     return float(BinomialDistribution().deviance(y, p, sample_weight=weights) / total)
 
 
+def weighted_lorenz_curve(
+    actual: np.ndarray, ranking_score: np.ndarray, sample_weight: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return survey-weighted Lorenz coordinates, grouping tied ranking scores."""
+    y = np.asarray(actual, dtype=float)
+    score = np.asarray(ranking_score, dtype=float)
+    weights = np.asarray(sample_weight, dtype=float)
+    if not (len(y) == len(score) == len(weights)):
+        raise ValueError("Lorenz inputs must align")
+    if np.any(y < 0) or np.any(weights < 0) or weights.sum() <= 0:
+        raise ValueError("Lorenz requires non-negative outcomes and positive weights")
+    total_outcome = float(np.sum(y * weights))
+    if total_outcome <= 0:
+        raise ValueError("Lorenz requires a positive weighted outcome total")
+    order = np.argsort(score, kind="mergesort")
+    weighted_outcome = (y * weights)[order]
+    score = score[order]
+    weights = weights[order]
+    group_ends = np.r_[np.flatnonzero(score[1:] != score[:-1]) + 1, len(score)]
+    group_weight = np.add.reduceat(weights, np.r_[0, group_ends[:-1]])
+    group_outcome = np.add.reduceat(weighted_outcome, np.r_[0, group_ends[:-1]])
+    population = np.r_[0.0, np.cumsum(group_weight) / group_weight.sum()]
+    outcome = np.r_[0.0, np.cumsum(group_outcome) / total_outcome]
+    return population, outcome
+
+
+def normalized_weighted_gini(
+    actual: np.ndarray, predicted: np.ndarray, sample_weight: np.ndarray
+) -> float:
+    """Compute weighted rank Gini normalized so perfect ranking equals one.
+
+    Tied predictions are averaged as one rank group, so a constant prediction has
+    a Gini of zero. A random ordering is expected to score approximately zero.
+    """
+    population, outcome = weighted_lorenz_curve(actual, predicted, sample_weight)
+    oracle_population, oracle_outcome = weighted_lorenz_curve(
+        actual, actual, sample_weight
+    )
+    model_gini = 1.0 - 2.0 * float(np.trapezoid(outcome, population))
+    oracle_gini = 1.0 - 2.0 * float(np.trapezoid(oracle_outcome, oracle_population))
+    return float(model_gini / oracle_gini) if oracle_gini > 0 else 0.0
+
+
 def weighted_metrics(
     actual: np.ndarray,
     predicted: np.ndarray,
@@ -44,6 +87,7 @@ def weighted_metrics(
     return {
         "model": label,
         "weighted_binomial_deviance": binomial_deviance(y, p, weights),
+        "weighted_normalized_gini": normalized_weighted_gini(y, p, weights),
         "weighted_mae": float(np.average(np.abs(y - p), weights=weights)),
         "weighted_rmse": float(np.sqrt(np.average((y - p) ** 2, weights=weights))),
         "calibration_bias_pred_minus_actual": float(np.average(p - y, weights=weights)),
@@ -136,7 +180,7 @@ def household_bootstrap_deviance_difference(
     weights: np.ndarray,
     groups: pd.Series | np.ndarray,
     n_bootstrap: int = 1000,
-    random_state: int = 42,
+    random_state: int = SEED,
 ) -> dict[str, float | int | str]:
     """Paired cluster bootstrap CI for LGBM minus GLM weighted deviance.
 
@@ -187,7 +231,7 @@ def grouped_permutation_importance(
     weights: np.ndarray,
     groups: pd.Series | np.ndarray,
     n_repeats: int = 5,
-    random_state: int = 42,
+    random_state: int = SEED,
 ) -> pd.DataFrame:
     """Measure holdout deviance increase after permuting one feature by family."""
     y = np.asarray(actual, dtype=float)

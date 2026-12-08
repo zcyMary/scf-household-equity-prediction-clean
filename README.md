@@ -4,30 +4,36 @@ This project examines which household characteristics are associated with the sh
 
 ## Results
 
-The final models were evaluated once on the held-out 20% of household groups: 55,628 implicate rows from 11,134 households. Lower weighted binomial deviance is better. Both fitted models outperform the training-mean baselines on the held-out sample.
+The final models were evaluated once on the held-out 20% of household groups: 55,628 implicate rows from 11,134 households. Lower weighted binomial deviance is better. Both fitted models outperform the training-mean baselines on the held-out sample. The normalized weighted Gini measures ranking ability: 1 is the ideal ranking, while 0 indicates no ranking skill.
 
-| Model | Weighted binomial deviance | Weighted MAE | Weighted RMSE | Calibration bias |
-| --- | ---: | ---: | ---: | ---: |
-| Fractional-logit GLM | 0.9140 | 0.1901 | 0.2555 | 0.0031 |
-| LightGBM | **0.9054** | **0.1871** | **0.2526** | 0.0027 |
-| Training weighted-mean baseline | 1.0813 | 0.2594 | 0.3048 | 0.0000 |
-| Training year-specific-mean baseline | 1.0664 | 0.2539 | 0.3007 | 0.0001 |
+| Model | Weighted binomial deviance | Normalized weighted Gini | Weighted MAE | Weighted RMSE | Calibration bias |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fractional-logit GLM | 0.9140 | 0.6079 | 0.1901 | 0.2555 | 0.0031 |
+| LightGBM | **0.9059** | **0.6208** | **0.1878** | **0.2527** | 0.0029 |
+| Training weighted-mean baseline | 1.0813 | 0.0000 | 0.2594 | 0.3048 | 0.0000 |
+| Training year-specific-mean baseline | 1.0664 | 0.1615 | 0.2539 | 0.3007 | 0.0001 |
 
-A paired household-cluster bootstrap estimates the LightGBM-minus-GLM deviance difference as **−0.0086**, with a 95% interval **[−0.0114, −0.0060]** over 1,000 replicates. The model comparison and all metric columns are in [`reports/metrics.csv`](reports/metrics.csv) and [`reports/model_comparison_bootstrap.csv`](reports/model_comparison_bootstrap.csv). To regenerate the test metrics and figures, run `python scripts/evaluate.py` after training.
+A paired household-cluster bootstrap estimates the LightGBM-minus-GLM deviance difference as **−0.0081**, with a 95% interval **[−0.0108, −0.0056]** over 1,000 replicates. The model comparison and all metric columns are in [`reports/metrics.csv`](reports/metrics.csv) and [`reports/model_comparison_bootstrap.csv`](reports/model_comparison_bootstrap.csv). To regenerate the test metrics and figures, run `python scripts/evaluate.py` after training.
 
 ### Calibration on the held-out households
 
-| Fractional-logit GLM | LightGBM |
-| --- | --- |
-| ![GLM calibration plot comparing predicted and observed equity shares on held-out households](reports/figures/calibration_glm.png) | ![LightGBM calibration plot comparing predicted and observed equity shares on held-out households](reports/figures/calibration_lgbm.png) |
+![Weighted calibration curves for GLM and LightGBM on held-out households](reports/figures/calibration_comparison.png)
+
+### Ranking ability
+
+![Weighted Lorenz curves for GLM, LightGBM, the ideal ranking, and random ranking](reports/figures/lorenz_gini.png)
 
 ### Shared test-set feature importance
 
-![Household-block permutation importance for GLM and LightGBM, measured by the increase in weighted binomial deviance](reports/figures/feature_importance.png)
+![Side-by-side household-block permutation importance for GLM and LightGBM in a shared LGBM feature order](reports/figures/feature_importance.png)
 
 ### Partial dependence
 
-![Partial dependence for the five leading LightGBM features, with category labels and numerical feature values](reports/figures/partial_dependence.png)
+![DALEX partial dependence profiles for the five leading LightGBM features, with direct model labels](reports/figures/partial_dependence.png)
+
+### LightGBM early stopping
+
+![Training and household-grouped validation cross-entropy by boosting round](reports/figures/lgbm_learning_curve.png)
 
 ## Repository structure
 
@@ -42,6 +48,7 @@ scf-household-equity-prediction/
 ├── src/scf_equity/               # installable package
 ├── tests/                        # cleaning, metrics, loading, split, and transformer tests
 ├── .pre-commit-config.yaml
+├── config.yaml                 # seed, split, search, early-stopping and evaluation settings
 ├── .github/workflows/ci.yml      # pre-commit and pytest on pushes and pull requests
 ├── environment.yml
 └── pyproject.toml
@@ -69,6 +76,11 @@ pytest
 pre-commit run --all-files
 ```
 
+Reproducibility and modelling settings are kept in [`config.yaml`](config.yaml):
+the random seed, household holdout fraction, grouped CV folds, parameter-search
+spaces, LightGBM early-stopping settings, and evaluation resampling counts. The
+training and evaluation scripts read these values from that file.
+
 The 12 public summary-extract ZIP files and their SHA-256 manifest are included under `data/raw/`, so `prepare_data.py` uses the pinned local files without network access. The loader checks each archive against the manifest and checks its annual row count against the archived snapshot. If an archive is missing, the loader can download it from the Federal Reserve; a newly downloaded file that does not match the pinned manifest must be reviewed as a new data snapshot before use. `data/prepared_scf.parquet` is regenerated locally by `prepare_data.py`. The pipeline stores trained model files in `models/`; the prepared table, model binaries, and row-level test predictions are excluded from Git. Summary audit, tuning, evaluation tables, and figures are retained under `reports/`.
 
 ## Data and scale
@@ -89,11 +101,11 @@ The leakage audit excludes `EQUITY`, `FIN`, their component holdings (`STOCKS`, 
 
 ## Modelling protocol
 
-The reproducible seed is `SEED = 42`. The final holdout contains 20% of household groups, with all implicates for any one household confined to one side of the split. Five shuffled `GroupKFold` folds tune models using the training households only. A nested 10% household split inside each LightGBM training fold supplies early stopping; the final holdout is never used to choose parameters or iterations. A separate training-only comparison shows how ordinary row-wise KFold can mix implicates across folds and differs from family-grouped validation.
+The reproducible seed and split/search settings are stored in `config.yaml`. The final holdout contains 20% of household groups, with all implicates for any one household confined to one side of the split. Five shuffled `GroupKFold` folds tune models using the training households only. A nested 10% household split inside each LightGBM training fold supplies early stopping; a separate household-grouped training-only validation split selects the final boosting round. The final holdout is never used to choose parameters or iterations. A separate training-only comparison shows how ordinary row-wise KFold can mix implicates across folds and differs from family-grouped validation.
 
 Both models use a score-logit objective for the fractional outcome. GLM regularization searches alpha on a log scale from 1e-4 to 1 and `l1_ratio` in {0, .25, .5, .75, 1}; pooled grouped-CV deviance over alpha is plotted in `reports/figures/glm_regularization_search.png`. LightGBM uses `objective="cross_entropy"`, early stopping (up to 1,500 rounds), and randomized search over learning rate, leaves, child weight, child count, feature sampling, and L2 regularization. Shared GroupKFold bookkeeping is in `src/scf_equity/tuning.py`; model-specific fold fitting remains in the training script. All search objects and estimators receive the same `SEED`. SCF weights are supplied consistently to fitting, validation scoring, and the final metrics.
 
-The final test set is evaluated once. Metrics include weighted binomial deviance, MAE, RMSE, calibration bias, training weighted-mean and year-specific-mean baselines, and breakdowns by year and training-defined income quintile. Both models use the same household-block permutation importance on the test set; importance is the increase in weighted binomial deviance after permutation. Permutations are restricted to households with the same retained implicate count so each family block remains intact. A paired household-cluster bootstrap reports a 95% interval for the test-set deviance difference; it is not SCF replicate-weight design-based inference. The target has a mass at zero, representing nonparticipation as well as portfolio allocation; a two-part model is discussed as an extension but is not fitted here. The 2016–2022 knowledge extension reuses the main analysis household split. Figures include calibration plots, raw/signed-log amount boxplots, target/EDA charts, the GLM alpha search plot, common-scale permutation importance, PDPs for the five leading LightGBM features, and an ALE plot. `OCCAT1` PDP values use the SCF occupation labels; categorical PDPs use points and numerical PDP axes show actual feature values. Hyperparameter search tries 12 randomized LightGBM configurations.
+The final test set is evaluated once. Metrics include weighted binomial deviance, normalized weighted Gini, MAE, RMSE, calibration bias, training weighted-mean and year-specific-mean baselines, and breakdowns by year and training-defined income quintile. The normalized Gini compares model ranking with the ideal outcome ranking; it is 1 for a perfect ranking and 0 for constant scores. Both models use the same household-block permutation importance on the test set; importance is the increase in weighted binomial deviance after permutation. Permutations are restricted to households with the same retained implicate count so each family block remains intact. A paired household-cluster bootstrap reports a 95% interval for the test-set deviance difference; it is not SCF replicate-weight design-based inference. The target has a mass at zero, representing nonparticipation as well as portfolio allocation; a two-part model is discussed as an extension but is not fitted here. The 2016–2022 knowledge extension reuses the main analysis household split. Report figures include a single calibration comparison, a four-curve weighted Lorenz plot, side-by-side permutation importance in a shared LightGBM rank order, DALEX model profiles for the five leading LightGBM features, an ALE plot, and the LightGBM training/validation learning curve. Exploratory notebook figures are unchanged. `OCCAT1` model profiles use SCF occupation labels; categorical features use points and numeric axes show observed feature scales. Hyperparameter search tries the number of randomized LightGBM configurations recorded in `config.yaml`.
 
 The package and development dependencies are pinned to the versions recorded from the verified Conda environment in `environment.yml` and `pyproject.toml`. GitHub Actions runs `pre-commit` and `pytest` on pushes and pull requests.
 

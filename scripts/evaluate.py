@@ -17,8 +17,10 @@ from scf_equity.evaluation import (
 from scf_equity.models import feature_columns
 from scf_equity.paths import data_dir, models_dir, reports_dir
 from scf_equity.plotting import (
-    plot_calibration,
+    plot_calibration_comparison,
     plot_feature_importance,
+    plot_lgbm_learning_curve,
+    plot_lorenz,
     plot_pdp_and_ale,
 )
 from scf_equity.preprocessing import (
@@ -28,7 +30,11 @@ from scf_equity.preprocessing import (
     TEST_SIZE,
     WEIGHT,
 )
+from scf_equity.settings import get_config
 from scf_equity.splitting import household_holdout_indices
+
+CONFIG = get_config()
+EVALUATION_CONFIG = CONFIG["evaluation"]
 
 
 def _income_groups(train: pd.Series, test: pd.Series) -> pd.Series:
@@ -106,20 +112,28 @@ def main() -> None:
     figure_dir = reports_dir() / "figures"
     figure_dir.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(metrics).to_csv(reports_dir() / "metrics.csv", index=False)
+    plot_lorenz(
+        test[TARGET].to_numpy(),
+        test_predictions,
+        test[WEIGHT].to_numpy(),
+        figure_dir / "lorenz_gini.png",
+        title="Both models rank households above random; LightGBM ranks best",
+    )
 
     test_frame = test[[GROUP, "YEAR", "INCOME", WEIGHT, TARGET]].copy()
     test_frame["INCOME_GROUP"] = _income_groups(
         frame.iloc[train_idx]["INCOME"], test["INCOME"]
     )
-    for model_name, prediction in test_predictions.items():
+    calibration_tables = plot_calibration_comparison(
+        test[TARGET].to_numpy(),
+        test_predictions,
+        test[WEIGHT].to_numpy(),
+        figure_dir / "calibration_comparison.png",
+        title="Both models are well calibrated across the prediction range",
+    )
+    for model_name, calibration in calibration_tables.items():
+        prediction = test_predictions[model_name]
         test_frame[f"PRED_{model_name}"] = prediction
-        calibration = plot_calibration(
-            test[TARGET].to_numpy(),
-            prediction,
-            test[WEIGHT].to_numpy(),
-            model_name,
-            figure_dir / f"calibration_{model_name.lower()}.png",
-        )
         calibration.to_csv(
             reports_dir() / f"calibration_{model_name.lower()}.csv", index=False
         )
@@ -155,7 +169,7 @@ def main() -> None:
             test[TARGET].to_numpy(),
             test[WEIGHT].to_numpy(),
             test[GROUP].to_numpy(),
-            n_repeats=5,
+            n_repeats=int(EVALUATION_CONFIG["permutation_repeats"]),
             random_state=SEED,
         )
         for name, pipeline in pipelines.items()
@@ -164,14 +178,18 @@ def main() -> None:
         ["model", "importance"], ascending=[True, False]
     )
     importance.to_csv(reports_dir() / "feature_importance.csv", index=False)
-    plot_feature_importance(importance, figure_dir / "feature_importance.png")
+    plot_feature_importance(
+        importance,
+        figure_dir / "feature_importance.png",
+        title="Assets rank highest under both models' permutation importance",
+    )
     comparison = household_bootstrap_deviance_difference(
         test[TARGET].to_numpy(),
         test_predictions["GLM"],
         test_predictions["LGBM"],
         test[WEIGHT].to_numpy(),
         test[GROUP].to_numpy(),
-        n_bootstrap=1000,
+        n_bootstrap=int(EVALUATION_CONFIG["household_bootstrap_replicates"]),
         random_state=SEED,
     )
     pd.DataFrame([comparison]).to_csv(
@@ -183,7 +201,24 @@ def main() -> None:
         weights.iloc[train_idx].to_numpy(),
         importance,
         figure_dir,
+        title="Asset and home-equity profiles differ substantially by model",
     )
+    history_path = reports_dir() / "lgbm_training_history.json"
+    metadata_path = reports_dir() / "split_and_model_metadata.json"
+    if history_path.exists() and metadata_path.exists():
+        history = json.loads(history_path.read_text(encoding="utf-8"))
+        training_metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        best_round = int(training_metadata["lgbm_final_estimators"])
+        stopped_round = len(history["valid_0"]["cross_entropy"])
+        plot_lgbm_learning_curve(
+            history,
+            best_round,
+            figure_dir / "lgbm_learning_curve.png",
+            title=(
+                f"Best validation loss at round {best_round}; "
+                f"early stopping ends at {stopped_round}"
+            ),
+        )
     (reports_dir() / "evaluation_metadata.json").write_text(
         json.dumps(
             {
@@ -196,9 +231,11 @@ def main() -> None:
                 "ale_feature": ale_feature,
                 "weighted_metrics": True,
                 "importance_method": "household-grouped test-set permutation",
-                "importance_repeats": 5,
+                "importance_repeats": int(EVALUATION_CONFIG["permutation_repeats"]),
                 "bootstrap_method": "paired household cluster bootstrap",
-                "bootstrap_replicates": 1000,
+                "bootstrap_replicates": int(
+                    EVALUATION_CONFIG["household_bootstrap_replicates"]
+                ),
                 "weighted_zero_share_full_sample": float(
                     np.average(frame[TARGET].eq(0), weights=frame[WEIGHT])
                 ),
