@@ -36,7 +36,7 @@ INNER_VALIDATION_SIZE = 0.10
 MAX_BOOSTING_ROUNDS = 1_500
 EARLY_STOPPING_ROUNDS = 100
 GLM_SEARCH_ITERATIONS = 12
-LGBM_SEARCH_ITERATIONS = 6
+LGBM_SEARCH_ITERATIONS = 12
 
 
 def _candidate_sets() -> dict[str, list[dict[str, Any]]]:
@@ -388,11 +388,12 @@ def main() -> None:
     recent = frame.loc[frame["YEAR"].ge(2016)].copy().reset_index(drop=True)
     recent_numeric, recent_categorical = feature_columns("extension")
     X_recent = recent[recent_numeric + recent_categorical]
-    recent_train, recent_test = next(
-        GroupShuffleSplit(n_splits=1, test_size=TEST_SIZE, random_state=SEED).split(
-            X_recent, recent[TARGET], groups=recent[GROUP]
-        )
-    )
+    recent_train = np.flatnonzero(recent[GROUP].isin(train_groups).to_numpy())
+    recent_test = np.flatnonzero(recent[GROUP].isin(test_groups).to_numpy())
+    if set(recent[GROUP].iloc[recent_train]) & set(recent[GROUP].iloc[recent_test]):
+        raise AssertionError("Extension split contains household leakage")
+    if len(recent_train) + len(recent_test) != len(recent):
+        raise AssertionError("Extension rows do not match the main household split")
     extension_rows: list[dict[str, Any]] = []
     for model_name in ("GLM", "LGBM"):
         for sample_name, feature_frame in (

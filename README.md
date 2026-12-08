@@ -30,6 +30,8 @@ conda activate scf-household-equity
 python -m pip install -e ".[dev,report]"
 python scripts/prepare_data.py
 jupyter lab notebooks/eda_cleaning.ipynb
+jupyter nbconvert --to html --execute notebooks/eda_cleaning.ipynb \
+  --output eda_cleaning.html --output-dir reports
 export OMP_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
 python scripts/model_training.py
@@ -63,7 +65,7 @@ The reproducible seed is `SEED = 42`. The final holdout contains 20% of househol
 
 Both models use a score-logit objective for the fractional outcome. GLM regularization searches alpha on a log scale from 1e-4 to 1 and `l1_ratio` in {0, .25, .5, .75, 1}. LightGBM uses `objective="cross_entropy"`, early stopping (up to 1,500 rounds), and randomized search over learning rate, leaves, child weight, child count, feature sampling, and L2 regularization. All search objects and estimators receive the same `SEED`. SCF weights are supplied consistently to fitting, validation scoring, and the final metrics.
 
-The final test set is evaluated once. Metrics include weighted binomial deviance, MAE, RMSE, calibration bias, training weighted-mean and year-specific-mean baselines, and breakdowns by year and training-defined income quintile. Figures include weighted 20-bin calibration plots, target/EDA charts, grouped model importance, PDPs for the five leading numeric LightGBM features, and an ALE plot for a feature affected by correlated predictors.
+The final test set is evaluated once. Metrics include weighted binomial deviance, MAE, RMSE, calibration bias, training weighted-mean and year-specific-mean baselines, and breakdowns by year and training-defined income quintile. The 2016–2022 knowledge extension reuses the main analysis household split. Figures include weighted 20-bin calibration plots, target/EDA charts, grouped model importance, PDPs for the five leading LightGBM features (numeric and categorical), and an ALE plot for a leading continuous feature. Hyperparameter search tries 12 randomized LightGBM configurations.
 
 ## AI use and limitations
 

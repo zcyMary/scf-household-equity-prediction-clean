@@ -16,7 +16,6 @@ dependencies:
   - pip
   - pip:
       - glum>=3.5,<4
-      - dalex>=1.8,<2
       - reportlab>=4.2
       - pre-commit>=4
       - ruff>=0.8

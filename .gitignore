@@ -18,4 +18,3 @@ reports/predictions.parquet
 dist/
 build/
 *.egg-info/
-
