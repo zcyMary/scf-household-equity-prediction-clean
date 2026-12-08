@@ -152,8 +152,10 @@ def main() -> None:
     section(
         "Validation and models",
         "The split is made by family group, so all five implicates for a family stay together. Twenty "
-        "percent of family groups are held out for the final evaluation. Model choices use only the "
-        "remaining groups, with five-fold shuffled GroupKFold. The GLM is a regularized fractional "
+        "percent of family groups are held out for the final evaluation. The 2016-2022 knowledge "
+        "extension reuses the same training and test household groups as the main analysis. Model "
+        "choices use only the remaining groups, with five-fold shuffled GroupKFold. The GLM is a "
+        "regularized fractional "
         "binomial model with a logit link. LightGBM uses cross-entropy and early stopping; each stopping "
         "set is drawn from the relevant training fold and never from the final holdout. The fixed seed is "
         "42. A row-wise split comparison is reported as a training-only diagnostic, not as the final score.",
@@ -208,8 +210,12 @@ def main() -> None:
         ("target_distribution.png", "Figure 3. Target distribution."),
         ("yearly_trends.png", "Figure 4. Weighted yearly target and sample trends."),
         (
+            "partial_dependence.png",
+            "Figure 5. Partial dependence for the five leading LightGBM features, including categories.",
+        ),
+        (
             "ale_top_feature.png",
-            "Figure 5. Accumulated local effect for a leading feature.",
+            "Figure 6. Accumulated local effect for a leading continuous feature, over its central 90% range.",
         ),
     ]:
         path = reports / "figures" / filename
