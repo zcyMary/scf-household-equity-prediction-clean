@@ -7,9 +7,9 @@
   "pdp_features_from_lgbm_importance": [
     "ASSET",
     "INCOME",
-    "HOMEEQ",
+    "RISK_TOLERANCE",
     "NETWORTH",
-    "AGE"
+    "OCCAT1"
   ],
   "ale_feature": "ASSET",
   "weighted_metrics": true

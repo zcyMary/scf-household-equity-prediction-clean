@@ -13,15 +13,15 @@
       "model__l1_ratio": 0.5
     },
     "LGBM": {
-      "colsample_bytree": 1.0,
-      "learning_rate": 0.05,
-      "min_child_samples": 60,
-      "min_child_weight": 1.382623217936987,
-      "num_leaves": 63,
-      "reg_lambda": 0.03387255565852149
+      "colsample_bytree": 0.75,
+      "learning_rate": 0.08,
+      "min_child_samples": 30,
+      "min_child_weight": 0.26926469100861794,
+      "num_leaves": 15,
+      "reg_lambda": 0.06338653441536259
     }
   },
-  "lgbm_final_estimators": 123,
+  "lgbm_final_estimators": 197,
   "lgbm_early_stopping": {
     "maximum_rounds": 1500,
     "patience": 100,
