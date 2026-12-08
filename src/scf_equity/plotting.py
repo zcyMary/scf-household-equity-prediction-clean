@@ -28,6 +28,12 @@ from scf_equity.preprocessing import (
 )
 
 MODEL_COLORS = {"GLM": "#4C72B0", "LGBM": "#DD8452"}
+SYMMETRIC_LOG_FEATURES = {"ASSET", "NETWORTH", "HOMEEQ"}
+SYMMETRIC_LOG_TICKS = {
+    "ASSET": [0, 1e4, 1e5, 1e6, 1e7],
+    "NETWORTH": [-1e6, -1e5, -1e4, 0, 1e4, 1e5, 1e6, 1e7],
+    "HOMEEQ": [-1e5, 0, 1e4, 1e5, 1e6, 1e7],
+}
 
 OCCAT1_PDP_LABELS = {
     "1": "Employee",
@@ -381,13 +387,12 @@ def plot_lgbm_learning_curve(
     training_rounds = np.arange(1, len(train) + 1)
     validation_rounds = np.arange(1, len(valid) + 1)
     fig, ax = plt.subplots(figsize=(7.2, 4.6))
-    ax.plot(training_rounds, train, label="Training", color="#4C72B0")
-    ax.plot(validation_rounds, valid, label="Inner validation", color="#DD8452")
+    ax.plot(training_rounds, train, color="#4C72B0")
+    ax.plot(validation_rounds, valid, color="#DD8452")
     ax.axvline(
         best_iteration,
         color="#555555",
         linestyle="--",
-        label=f"Best iteration: {best_iteration}",
     )
     stopped_iteration = len(valid)
     if stopped_iteration > best_iteration:
@@ -395,14 +400,51 @@ def plot_lgbm_learning_curve(
             stopped_iteration,
             color="#777777",
             linestyle=":",
-            label=f"Stopped after patience: {stopped_iteration}",
         )
     ax.set(
         title=title or "LightGBM early stopping on a household-grouped split",
         xlabel="Boosting round",
         ylabel="Weighted cross-entropy",
     )
-    ax.legend(frameon=False)
+    ax.annotate(
+        "Training",
+        (training_rounds[-1], train[-1]),
+        xytext=(-5, 8),
+        textcoords="offset points",
+        ha="right",
+        color="#4C72B0",
+        fontsize=8,
+    )
+    ax.annotate(
+        "Inner validation",
+        (validation_rounds[-1], valid[-1]),
+        xytext=(-6, -10),
+        textcoords="offset points",
+        ha="right",
+        color="#DD8452",
+        fontsize=8,
+    )
+    y_top = ax.get_ylim()[1]
+    ax.annotate(
+        f"Best: {best_iteration}",
+        (best_iteration, y_top),
+        xytext=(4, -4),
+        textcoords="offset points",
+        va="top",
+        fontsize=8,
+        color="#555555",
+    )
+    if stopped_iteration > best_iteration:
+        ax.annotate(
+            f"Stop: {stopped_iteration}",
+            (stopped_iteration, y_top),
+            xytext=(-4, -4),
+            textcoords="offset points",
+            ha="right",
+            va="top",
+            fontsize=8,
+            color="#777777",
+        )
     ax.grid(alpha=0.2)
     _save(fig, output)
 
@@ -429,6 +471,15 @@ def _compact_value(value: float) -> str:
     if absolute >= 1_000:
         return f"{value / 1_000:.1f}K"
     return f"{value:.2g}"
+
+
+def _format_dollar_tick(value: float, _position: int) -> str:
+    """Format symlog dollar ticks compactly without crowding near zero."""
+    if abs(value) >= 1_000_000:
+        return f"{value / 1_000_000:g}M"
+    if abs(value) >= 1_000:
+        return f"{value / 1_000:g}K"
+    return f"{value:g}"
 
 
 def plot_pdp_and_ale(
@@ -577,7 +628,21 @@ def plot_pdp_and_ale(
                         color=MODEL_COLORS.get(name, "#333333"),
                         fontsize=8,
                     )
-            ax.ticklabel_format(axis="x", style="sci", scilimits=(-2, 3))
+            if feature in SYMMETRIC_LOG_FEATURES:
+                ax.set_xscale("symlog", linthresh=1_000.0)
+                x_min = float(part["_x_"].min())
+                x_max = float(part["_x_"].max())
+                ax.set_xlim(x_min, x_max)
+                ax.set_xticks(
+                    [
+                        tick
+                        for tick in SYMMETRIC_LOG_TICKS[feature]
+                        if x_min <= tick <= x_max
+                    ]
+                )
+                ax.xaxis.set_major_formatter(mticker.FuncFormatter(_format_dollar_tick))
+            else:
+                ax.ticklabel_format(axis="x", style="sci", scilimits=(-2, 3))
         ax.set(title=feature)
         if feature in NUMERIC_FEATURES:
             ax.set_ylabel("Average predicted share")
