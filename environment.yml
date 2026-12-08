@@ -1,0 +1,24 @@
+name: scf-household-equity
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - numpy>=2.0
+  - pandas>=2.2
+  - pyarrow>=18
+  - scikit-learn>=1.6
+  - scipy>=1.14
+  - lightgbm>=4.5
+  - matplotlib>=3.9
+  - seaborn>=0.13
+  - jupyterlab>=4.2
+  - ipykernel>=6.29
+  - pip
+  - pip:
+      - glum>=3.5,<4
+      - dalex>=1.8,<2
+      - reportlab>=4.2
+      - pre-commit>=4
+      - ruff>=0.8
+      - pytest>=8
+      - nbstripout>=0.8

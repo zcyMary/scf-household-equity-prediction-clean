@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scf-household-equity"
+version = "0.1.0"
+description = "Household equity allocation prediction using SCF summary extract data"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "numpy>=2.0,<3",
+  "pandas>=2.2,<3",
+  "pyarrow>=18",
+  "scikit-learn>=1.6,<2",
+  "scipy>=1.14",
+  "glum>=3.5,<4",
+  "lightgbm>=4.5,<5",
+  "matplotlib>=3.9",
+  "seaborn>=0.13",
+  "dalex>=1.8,<2",
+  "joblib>=1.4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pre-commit>=4", "ruff>=0.8", "nbstripout>=0.8"]
+report = ["reportlab>=4.2"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+warn_return_any = true
+warn_unused_configs = true
