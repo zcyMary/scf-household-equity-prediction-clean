@@ -1,0 +1,2 @@
+comparison,point_difference,ci_2_5,ci_97_5,n_households,n_bootstrap,random_state
+LGBM - GLM weighted binomial deviance,-0.008595152020081431,-0.011417238439350122,-0.006005872391631374,11134,1000,42

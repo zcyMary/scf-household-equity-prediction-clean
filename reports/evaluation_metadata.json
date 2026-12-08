@@ -6,11 +6,16 @@
   "test_set_evaluated_once": true,
   "pdp_features_from_lgbm_importance": [
     "ASSET",
-    "INCOME",
-    "RISK_TOLERANCE",
     "NETWORTH",
+    "RISK_TOLERANCE",
+    "HOMEEQ",
     "OCCAT1"
   ],
   "ale_feature": "ASSET",
-  "weighted_metrics": true
+  "weighted_metrics": true,
+  "importance_method": "household-grouped test-set permutation",
+  "importance_repeats": 5,
+  "bootstrap_method": "paired household cluster bootstrap",
+  "bootstrap_replicates": 1000,
+  "weighted_zero_share_full_sample": 0.48465413841233396
 }

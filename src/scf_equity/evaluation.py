@@ -104,3 +104,131 @@ def grouped_metrics(
         metric[group_column] = str(group_value)
         rows.append(metric)
     return pd.DataFrame(rows)
+
+
+def _row_binomial_deviance(actual: np.ndarray, predicted: np.ndarray) -> np.ndarray:
+    """Return unweighted fractional-binomial deviance contributions per row."""
+    y = np.asarray(actual, dtype=float)
+    p = np.clip(np.asarray(predicted, dtype=float), 1e-8, 1 - 1e-8)
+    left = np.zeros_like(y)
+    right = np.zeros_like(y)
+    positive = y > 0
+    below_one = y < 1
+    left[positive] = y[positive] * np.log(y[positive] / p[positive])
+    right[below_one] = (1 - y[below_one]) * np.log(
+        (1 - y[below_one]) / (1 - p[below_one])
+    )
+    return 2 * (left + right)
+
+
+def household_bootstrap_deviance_difference(
+    actual: np.ndarray,
+    glm_prediction: np.ndarray,
+    lgbm_prediction: np.ndarray,
+    weights: np.ndarray,
+    groups: pd.Series | np.ndarray,
+    n_bootstrap: int = 1000,
+    random_state: int = 42,
+) -> dict[str, float | int | str]:
+    """Paired cluster bootstrap CI for LGBM minus GLM weighted deviance.
+
+    Whole households are resampled; each household's implicates remain together.
+    Negative differences favour LightGBM. This is a holdout cluster bootstrap,
+    not SCF replicate-weight/design-based inference.
+    """
+    y = np.asarray(actual, dtype=float)
+    glm = np.asarray(glm_prediction, dtype=float)
+    lgbm = np.asarray(lgbm_prediction, dtype=float)
+    w = np.asarray(weights, dtype=float)
+    group_values = np.asarray(groups)
+    if not (len(y) == len(glm) == len(lgbm) == len(w) == len(group_values)):
+        raise ValueError("Bootstrap inputs must have the same number of rows")
+    if n_bootstrap < 1:
+        raise ValueError("n_bootstrap must be positive")
+    unique, inverse = np.unique(group_values, return_inverse=True)
+    glm_total = np.bincount(
+        inverse, weights=w * _row_binomial_deviance(y, glm), minlength=len(unique)
+    )
+    lgbm_total = np.bincount(
+        inverse, weights=w * _row_binomial_deviance(y, lgbm), minlength=len(unique)
+    )
+    weight_total = np.bincount(inverse, weights=w, minlength=len(unique))
+    rng = np.random.default_rng(random_state)
+    draws = rng.integers(0, len(unique), size=(n_bootstrap, len(unique)))
+    sampled_glm = glm_total[draws].sum(axis=1) / weight_total[draws].sum(axis=1)
+    sampled_lgbm = lgbm_total[draws].sum(axis=1) / weight_total[draws].sum(axis=1)
+    differences = sampled_lgbm - sampled_glm
+    point = binomial_deviance(y, lgbm, w) - binomial_deviance(y, glm, w)
+    lower, upper = np.quantile(differences, [0.025, 0.975])
+    return {
+        "comparison": "LGBM - GLM weighted binomial deviance",
+        "point_difference": float(point),
+        "ci_2_5": float(lower),
+        "ci_97_5": float(upper),
+        "n_households": int(len(unique)),
+        "n_bootstrap": int(n_bootstrap),
+        "random_state": int(random_state),
+    }
+
+
+def grouped_permutation_importance(
+    estimator: object,
+    model_name: str,
+    X: pd.DataFrame,
+    actual: np.ndarray,
+    weights: np.ndarray,
+    groups: pd.Series | np.ndarray,
+    n_repeats: int = 5,
+    random_state: int = 42,
+) -> pd.DataFrame:
+    """Measure holdout deviance increase after permuting one feature by family."""
+    y = np.asarray(actual, dtype=float)
+    w = np.asarray(weights, dtype=float)
+    group_values = np.asarray(groups)
+    if not (len(X) == len(y) == len(w) == len(group_values)):
+        raise ValueError("Permutation-importance inputs must align by row")
+    unique, inverse = np.unique(group_values, return_inverse=True)
+    row_buckets: list[list[int]] = [[] for _ in unique]
+    for row, group_code in enumerate(inverse):
+        row_buckets[int(group_code)].append(row)
+    family_rows = [np.asarray(rows, dtype=int) for rows in row_buckets]
+    size_buckets: dict[int, np.ndarray] = {}
+    for size in {len(rows) for rows in family_rows}:
+        size_buckets[size] = np.asarray(
+            [index for index, rows in enumerate(family_rows) if len(rows) == size],
+            dtype=int,
+        )
+    baseline = binomial_deviance(y, estimator.predict(X), w)
+    rng = np.random.default_rng(random_state)
+    rows: list[dict[str, float | int | str]] = []
+    for feature in X.columns:
+        base_values = X[feature].to_numpy()
+        increases: list[float] = []
+        for _ in range(n_repeats):
+            permuted = X.copy()
+            permuted_values = base_values.copy()
+            for family_indices in size_buckets.values():
+                donor_indices = rng.permutation(family_indices)
+                for target_family, donor_family in zip(
+                    family_indices, donor_indices, strict=True
+                ):
+                    target_rows = family_rows[target_family]
+                    donor_rows = family_rows[donor_family]
+                    permuted_values[target_rows] = base_values[donor_rows]
+            permuted[feature] = permuted_values
+            increases.append(
+                binomial_deviance(y, estimator.predict(permuted), w) - baseline
+            )
+        rows.append(
+            {
+                "model": model_name,
+                "feature": feature,
+                "importance": float(np.mean(increases)),
+                "importance_sd": float(np.std(increases, ddof=1))
+                if n_repeats > 1
+                else 0.0,
+                "baseline_weighted_deviance": float(baseline),
+                "n_repeats": int(n_repeats),
+            }
+        )
+    return pd.DataFrame(rows).sort_values("importance", ascending=False)

@@ -7,10 +7,14 @@ import json
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import GroupShuffleSplit
 
-from scf_equity.evaluation import grouped_metrics, weighted_metrics
-from scf_equity.models import feature_columns, feature_names
+from scf_equity.evaluation import (
+    grouped_metrics,
+    grouped_permutation_importance,
+    household_bootstrap_deviance_difference,
+    weighted_metrics,
+)
+from scf_equity.models import feature_columns
 from scf_equity.paths import data_dir, models_dir, reports_dir
 from scf_equity.plotting import (
     plot_calibration,
@@ -19,72 +23,12 @@ from scf_equity.plotting import (
 )
 from scf_equity.preprocessing import (
     GROUP,
-    NUMERIC_FEATURES,
     SEED,
     TARGET,
     TEST_SIZE,
     WEIGHT,
 )
-
-
-def _base_feature_name(transformed_name: str) -> str:
-    """Map one-hot or numeric pipeline names back to their source column."""
-    cleaned = transformed_name.split("__", maxsplit=1)[-1]
-    candidates = sorted(
-        NUMERIC_FEATURES
-        + [
-            "YEAR",
-            "HHSEX",
-            "EDCL",
-            "MARRIED",
-            "RACECL4",
-            "OCCAT1",
-            "OCCAT2",
-            "INDCAT",
-            "LF",
-            "HOUSECL",
-            "HBUS",
-            "RISK_TOLERANCE",
-            "TURNDOWN",
-            "LATE",
-        ],
-        key=len,
-        reverse=True,
-    )
-    for candidate in candidates:
-        if cleaned == candidate or cleaned.startswith(f"{candidate}_"):
-            return candidate
-    return cleaned
-
-
-def _feature_importance(pipelines: dict[str, object]) -> pd.DataFrame:
-    """Return grouped GLM absolute coefficients and LGBM gain shares."""
-    rows: list[dict[str, float | str]] = []
-    for model_name, pipeline in pipelines.items():
-        names = feature_names(pipeline)
-        estimator = pipeline.named_steps["model"]
-        if model_name == "GLM":
-            raw_values = np.abs(np.asarray(estimator.coef_)).ravel()
-        else:
-            raw_values = estimator.booster_.feature_importance(importance_type="gain")
-        if len(names) != len(raw_values):
-            raise ValueError(
-                f"Feature names do not match fitted {model_name} coefficients"
-            )
-        grouped: dict[str, float] = {}
-        for name, value in zip(names, raw_values, strict=True):
-            base = _base_feature_name(name)
-            grouped[base] = grouped.get(base, 0.0) + float(value)
-        total = sum(grouped.values())
-        if total <= 0:
-            raise ValueError(f"{model_name} feature importance has zero total")
-        rows.extend(
-            {"model": model_name, "feature": feature, "importance": 100 * value / total}
-            for feature, value in grouped.items()
-        )
-    return pd.DataFrame(rows).sort_values(
-        ["model", "importance"], ascending=[True, False]
-    )
+from scf_equity.splitting import household_holdout_indices
 
 
 def _income_groups(train: pd.Series, test: pd.Series) -> pd.Series:
@@ -100,14 +44,9 @@ def main() -> None:
     frame = pd.read_parquet(data_dir() / "prepared_scf.parquet")
     numeric, categorical = feature_columns("main")
     X = frame[numeric + categorical]
-    y = frame[TARGET]
     groups = frame[GROUP]
     weights = frame[WEIGHT].astype(float)
-    train_idx, test_idx = next(
-        GroupShuffleSplit(n_splits=1, test_size=TEST_SIZE, random_state=SEED).split(
-            X, y, groups=groups
-        )
-    )
+    train_idx, test_idx = household_holdout_indices(groups)
     if set(groups.iloc[train_idx]) & set(groups.iloc[test_idx]):
         raise AssertionError("Evaluation split contains household leakage")
     X_train, X_test = X.iloc[train_idx], X.iloc[test_idx]
@@ -208,9 +147,36 @@ def main() -> None:
             index=False,
         )
 
-    importance = _feature_importance(pipelines)
+    importance_tables = [
+        grouped_permutation_importance(
+            pipeline,
+            name,
+            X_test,
+            test[TARGET].to_numpy(),
+            test[WEIGHT].to_numpy(),
+            test[GROUP].to_numpy(),
+            n_repeats=5,
+            random_state=SEED,
+        )
+        for name, pipeline in pipelines.items()
+    ]
+    importance = pd.concat(importance_tables, ignore_index=True).sort_values(
+        ["model", "importance"], ascending=[True, False]
+    )
     importance.to_csv(reports_dir() / "feature_importance.csv", index=False)
     plot_feature_importance(importance, figure_dir / "feature_importance.png")
+    comparison = household_bootstrap_deviance_difference(
+        test[TARGET].to_numpy(),
+        test_predictions["GLM"],
+        test_predictions["LGBM"],
+        test[WEIGHT].to_numpy(),
+        test[GROUP].to_numpy(),
+        n_bootstrap=1000,
+        random_state=SEED,
+    )
+    pd.DataFrame([comparison]).to_csv(
+        reports_dir() / "model_comparison_bootstrap.csv", index=False
+    )
     selected, ale_feature = plot_pdp_and_ale(
         pipelines,
         X_train,
@@ -229,6 +195,13 @@ def main() -> None:
                 "pdp_features_from_lgbm_importance": selected,
                 "ale_feature": ale_feature,
                 "weighted_metrics": True,
+                "importance_method": "household-grouped test-set permutation",
+                "importance_repeats": 5,
+                "bootstrap_method": "paired household cluster bootstrap",
+                "bootstrap_replicates": 1000,
+                "weighted_zero_share_full_sample": float(
+                    np.average(frame[TARGET].eq(0), weights=frame[WEIGHT])
+                ),
             },
             indent=2,
         )
