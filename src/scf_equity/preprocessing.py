@@ -81,6 +81,7 @@ def clean_data(raw: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     if not set(("YEAR", "HOUSEHOLD_ID", "FIN", "EQUITY", "WGT")).issubset(data.columns):
         raise ValueError("Raw data is missing one or more required SCF columns")
     audit_rows: list[dict[str, int | float]] = []
+    survey_year = pd.to_numeric(data["YEAR"], errors="raise")
     data["AGE"] = pd.to_numeric(data["AGE"], errors="coerce")
     invalid_age = ~data["AGE"].between(18, 95)
     data.loc[invalid_age, "AGE"] = np.nan
@@ -123,7 +124,7 @@ def clean_data(raw: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     data[TARGET] = target
 
     for year in YEARS:
-        wave = data.loc[data["YEAR"].eq(year)]
+        wave = data.loc[survey_year.eq(year)]
         kept = target_valid.loc[wave.index]
         audit_rows.append(
             {

@@ -7806,12 +7806,12 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=1">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=1">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [ ]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [1]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -7856,6 +7856,40 @@ a.anchor-link {
 </div>
 </div>
 </div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
+<pre>/Users/zhouchengyi/.matplotlib is not a writable directory
+</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
+<pre>Matplotlib created a temporary cache directory at /var/folders/8g/c4y_vj1540d57yp1v6m_v_rw0000gn/T/matplotlib-n43_gfgh because there was an issue with the default path (/Users/zhouchengyi/.matplotlib); it is highly recommended to set the MPLCONFIGDIR environment variable to a writable directory, in particular to speed up the import of Matplotlib and to better support multiprocessing.
+</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
+<pre>Matplotlib is building the font cache; this may take a moment.
+</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>Raw rows: 290,740; prepared rows: 278,061; households: 55,668
+</pre>
+</div>
+</div>
+</div>
+</div>
 </div>
 <div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=2">
 <div class="jp-Cell-inputWrapper" tabindex="0">
@@ -7867,12 +7901,12 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=3">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=3">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [ ]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [2]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Raw shape: </span><span class="si">{</span><span class="n">raw</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> rows x </span><span class="si">{</span><span class="n">raw</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> columns"</span><span class="p">)</span>
@@ -7893,6 +7927,555 @@ a.anchor-link {
 </div>
 </div>
 </div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>Raw shape: 290,740 rows x 55 columns
+</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>raw_rows</th>
+</tr>
+<tr>
+<th>YEAR</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>1989</th>
+<td>15715</td>
+</tr>
+<tr>
+<th>1992</th>
+<td>19530</td>
+</tr>
+<tr>
+<th>1995</th>
+<td>21495</td>
+</tr>
+<tr>
+<th>1998</th>
+<td>21525</td>
+</tr>
+<tr>
+<th>2001</th>
+<td>22210</td>
+</tr>
+<tr>
+<th>2004</th>
+<td>22595</td>
+</tr>
+<tr>
+<th>2007</th>
+<td>22085</td>
+</tr>
+<tr>
+<th>2010</th>
+<td>32410</td>
+</tr>
+<tr>
+<th>2013</th>
+<td>30075</td>
+</tr>
+<tr>
+<th>2016</th>
+<td>31240</td>
+</tr>
+<tr>
+<th>2019</th>
+<td>28885</td>
+</tr>
+<tr>
+<th>2022</th>
+<td>22975</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>dtype</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>IMPLICATE_ID_RAW</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>FAMILY_ID_RAW</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>WGT</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>HHSEX</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>AGE</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>EDCL</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>MARRIED</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>KIDS</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>LF</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>RACECL4</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>OCCAT1</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>OCCAT2</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>INDCAT</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>INCOME</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>INTDIVINC</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>KGINC</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>NORMINC</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>LATE</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>KNOWL</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>YESFINRISK</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>NOFINRISK</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>TURNDOWN</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>FINLIT</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>STMUTF</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>COMUTF</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>NMMF</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>STOCKS</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>HSTOCKS</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>NSTOCKS</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>WILSH</th>
+<td>object</td>
+</tr>
+<tr>
+<th>EQUITY</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>HEQUITY</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>DEQ</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>RETEQ</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>EQUITINC</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>HBROK</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>HTRAD</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>NTRAD</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>FIN</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>HOUSECL</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>HBUS</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>ASSET</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>HOMEEQ</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>DEBT</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>NETWORTH</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>LEVRATIO</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>DEBT2INC</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>KGSTMF</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>YEAR</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>HOUSEHOLD_ID</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>WSAVED</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>SAVED</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>INTERNET</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>IFINPRO</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>ISELF</th>
+<td>float64</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>-1</th>
+<th>-2</th>
+<th>-9</th>
+<th>98</th>
+<th>99</th>
+<th>999</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>year</th>
+<th>rows_raw</th>
+<th>households_raw</th>
+<th>rows_fin_zero_or_negative</th>
+<th>rows_target_outside_0_1</th>
+<th>rows_missing_or_nonpositive_weight</th>
+<th>rows_modelled</th>
+<th>households_modelled</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>1989</td>
+<td>15715</td>
+<td>3143</td>
+<td>1178</td>
+<td>0</td>
+<td>0</td>
+<td>14537</td>
+<td>2912</td>
+</tr>
+<tr>
+<th>1</th>
+<td>1992</td>
+<td>19530</td>
+<td>3906</td>
+<td>1332</td>
+<td>0</td>
+<td>0</td>
+<td>18198</td>
+<td>3654</td>
+</tr>
+<tr>
+<th>2</th>
+<td>1995</td>
+<td>21495</td>
+<td>4299</td>
+<td>1315</td>
+<td>0</td>
+<td>0</td>
+<td>20180</td>
+<td>4045</td>
+</tr>
+<tr>
+<th>3</th>
+<td>1998</td>
+<td>21525</td>
+<td>4305</td>
+<td>1204</td>
+<td>0</td>
+<td>0</td>
+<td>20321</td>
+<td>4070</td>
+</tr>
+<tr>
+<th>4</th>
+<td>2001</td>
+<td>22210</td>
+<td>4442</td>
+<td>1139</td>
+<td>0</td>
+<td>0</td>
+<td>21071</td>
+<td>4218</td>
+</tr>
+<tr>
+<th>5</th>
+<td>2004</td>
+<td>22595</td>
+<td>4519</td>
+<td>1166</td>
+<td>0</td>
+<td>0</td>
+<td>21429</td>
+<td>4291</td>
+</tr>
+<tr>
+<th>6</th>
+<td>2007</td>
+<td>22085</td>
+<td>4417</td>
+<td>1040</td>
+<td>0</td>
+<td>0</td>
+<td>21045</td>
+<td>4213</td>
+</tr>
+<tr>
+<th>7</th>
+<td>2010</td>
+<td>32410</td>
+<td>6482</td>
+<td>1816</td>
+<td>0</td>
+<td>0</td>
+<td>30594</td>
+<td>6121</td>
+</tr>
+<tr>
+<th>8</th>
+<td>2013</td>
+<td>30075</td>
+<td>6015</td>
+<td>1495</td>
+<td>0</td>
+<td>0</td>
+<td>28580</td>
+<td>5720</td>
+</tr>
+<tr>
+<th>9</th>
+<td>2016</td>
+<td>31240</td>
+<td>6248</td>
+<td>411</td>
+<td>0</td>
+<td>0</td>
+<td>30829</td>
+<td>6166</td>
+</tr>
+<tr>
+<th>10</th>
+<td>2019</td>
+<td>28885</td>
+<td>5777</td>
+<td>326</td>
+<td>0</td>
+<td>0</td>
+<td>28559</td>
+<td>5713</td>
+</tr>
+<tr>
+<th>11</th>
+<td>2022</td>
+<td>22975</td>
+<td>4595</td>
+<td>257</td>
+<td>0</td>
+<td>0</td>
+<td>22718</td>
+<td>4545</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
 </div>
 <div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=4">
 <div class="jp-Cell-inputWrapper" tabindex="0">
@@ -7904,12 +8487,12 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=5">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=5">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [ ]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [3]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">display</span><span class="p">(</span><span class="n">frame</span><span class="o">.</span><span class="n">dtypes</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="s2">"dtype"</span><span class="p">)</span><span class="o">.</span><span class="n">to_frame</span><span class="p">())</span>
@@ -7931,6 +8514,310 @@ a.anchor-link {
 </div>
 </div>
 </div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>dtype</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>HOUSEHOLD_ID</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>FAMILY_ID_RAW</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>IMPLICATE_ID_RAW</th>
+<td>int64</td>
+</tr>
+<tr>
+<th>YEAR</th>
+<td>int16</td>
+</tr>
+<tr>
+<th>WGT</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>EQ_SHARE</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>AGE</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>KIDS</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>INCOME</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>NORMINC</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>NETWORTH</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>DEBT</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>ASSET</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>HOMEEQ</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>LEVRATIO</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>DEBT2INC</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>HHSEX</th>
+<td>string[python]</td>
+</tr>
+<tr>
+<th>EDCL</th>
+<td>string[python]</td>
+</tr>
+<tr>
+<th>MARRIED</th>
+<td>string[python]</td>
+</tr>
+<tr>
+<th>RACECL4</th>
+<td>string[python]</td>
+</tr>
+<tr>
+<th>OCCAT1</th>
+<td>string[python]</td>
+</tr>
+<tr>
+<th>OCCAT2</th>
+<td>string[python]</td>
+</tr>
+<tr>
+<th>INDCAT</th>
+<td>string[python]</td>
+</tr>
+<tr>
+<th>LF</th>
+<td>string[python]</td>
+</tr>
+<tr>
+<th>HOUSECL</th>
+<td>string[python]</td>
+</tr>
+<tr>
+<th>HBUS</th>
+<td>string[python]</td>
+</tr>
+<tr>
+<th>RISK_TOLERANCE</th>
+<td>string[python]</td>
+</tr>
+<tr>
+<th>TURNDOWN</th>
+<td>string[python]</td>
+</tr>
+<tr>
+<th>LATE</th>
+<td>string[python]</td>
+</tr>
+<tr>
+<th>FINLIT</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>KNOWL</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>INTERNET</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>IFINPRO</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>ISELF</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>SAVED</th>
+<td>float64</td>
+</tr>
+<tr>
+<th>WSAVED</th>
+<td>float64</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>rows</th>
+<th>households</th>
+<th>implicates_per_household_min</th>
+<th>implicates_per_household_max</th>
+</tr>
+<tr>
+<th>YEAR</th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>1989</th>
+<td>14537</td>
+<td>2912</td>
+<td>1</td>
+<td>5</td>
+</tr>
+<tr>
+<th>1992</th>
+<td>18198</td>
+<td>3654</td>
+<td>1</td>
+<td>5</td>
+</tr>
+<tr>
+<th>1995</th>
+<td>20180</td>
+<td>4045</td>
+<td>1</td>
+<td>5</td>
+</tr>
+<tr>
+<th>1998</th>
+<td>20321</td>
+<td>4070</td>
+<td>1</td>
+<td>5</td>
+</tr>
+<tr>
+<th>2001</th>
+<td>21071</td>
+<td>4218</td>
+<td>1</td>
+<td>5</td>
+</tr>
+<tr>
+<th>2004</th>
+<td>21429</td>
+<td>4291</td>
+<td>1</td>
+<td>5</td>
+</tr>
+<tr>
+<th>2007</th>
+<td>21045</td>
+<td>4213</td>
+<td>1</td>
+<td>5</td>
+</tr>
+<tr>
+<th>2010</th>
+<td>30594</td>
+<td>6121</td>
+<td>1</td>
+<td>5</td>
+</tr>
+<tr>
+<th>2013</th>
+<td>28580</td>
+<td>5720</td>
+<td>1</td>
+<td>5</td>
+</tr>
+<tr>
+<th>2016</th>
+<td>30829</td>
+<td>6166</td>
+<td>4</td>
+<td>5</td>
+</tr>
+<tr>
+<th>2019</th>
+<td>28559</td>
+<td>5713</td>
+<td>2</td>
+<td>5</td>
+</tr>
+<tr>
+<th>2022</th>
+<td>22718</td>
+<td>4545</td>
+<td>2</td>
+<td>5</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
 </div>
 <div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=6">
 <div class="jp-Cell-inputWrapper" tabindex="0">
@@ -7942,12 +8829,12 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=7">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=7">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [ ]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [4]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">target_summary</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
@@ -7970,12 +8857,109 @@ a.anchor-link {
 </div>
 </div>
 </div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>unweighted</th>
+<th>weighted</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>25%</th>
+<td>0.000000</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>50%</th>
+<td>0.161290</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>75%</th>
+<td>0.545455</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>90%</th>
+<td>0.813764</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>99%</th>
+<td>0.987000</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>count</th>
+<td>278061.000000</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>max</th>
+<td>1.000000</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>mean</th>
+<td>0.290345</td>
+<td>0.231140</td>
+</tr>
+<tr>
+<th>min</th>
+<td>0.000000</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>share_above_0_99</th>
+<td>NaN</td>
+<td>0.006610</td>
+</tr>
+<tr>
+<th>std</th>
+<td>0.323227</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>zero_share</th>
+<td>NaN</td>
+<td>0.484654</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
 </div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=8">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [ ]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [5]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">plot_dir</span> <span class="o">=</span> <span class="n">reports_dir</span><span class="p">()</span> <span class="o">/</span> <span class="s2">"figures"</span>
@@ -8028,12 +9012,12 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=12">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=12">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [ ]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [6]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">missing_by_year</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"YEAR"</span><span class="p">,</span> <span class="n">observed</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span>
@@ -8049,12 +9033,438 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=13">
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>AGE (% missing)</th>
+<th>KIDS (% missing)</th>
+<th>INCOME (% missing)</th>
+<th>NORMINC (% missing)</th>
+<th>NETWORTH (% missing)</th>
+<th>DEBT (% missing)</th>
+<th>ASSET (% missing)</th>
+<th>HOMEEQ (% missing)</th>
+<th>LEVRATIO (% missing)</th>
+<th>DEBT2INC (% missing)</th>
+<th>FINLIT (% missing)</th>
+<th>KNOWL (% missing)</th>
+<th>INTERNET (% missing)</th>
+<th>IFINPRO (% missing)</th>
+<th>ISELF (% missing)</th>
+<th>SAVED (% missing)</th>
+<th>WSAVED (% missing)</th>
+</tr>
+<tr>
+<th>YEAR</th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>1989</th>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>100.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>100.0</td>
+<td>100.0</td>
+<td>100.0</td>
+<td>100.0</td>
+<td>100.0</td>
+<td>100.0</td>
+<td>100.0</td>
+</tr>
+<tr>
+<th>1992</th>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>100.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>100.0</td>
+<td>100.0</td>
+<td>100.0</td>
+<td>100.0</td>
+<td>100.0</td>
+<td>0.0</td>
+<td>0.0</td>
+</tr>
+<tr>
+<th>1995</th>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>100.0</td>
+<td>100.0</td>
+<td>0.0</td>
+<td>100.0</td>
+<td>100.0</td>
+<td>0.0</td>
+<td>0.0</td>
+</tr>
+<tr>
+<th>1998</th>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>100.0</td>
+<td>100.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+</tr>
+<tr>
+<th>2001</th>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>100.0</td>
+<td>100.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+</tr>
+<tr>
+<th>2004</th>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>100.0</td>
+<td>100.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+</tr>
+<tr>
+<th>2007</th>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>100.0</td>
+<td>100.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+</tr>
+<tr>
+<th>2010</th>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>100.0</td>
+<td>100.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+</tr>
+<tr>
+<th>2013</th>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>100.0</td>
+<td>100.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+</tr>
+<tr>
+<th>2016</th>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.8</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+</tr>
+<tr>
+<th>2019</th>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.9</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+</tr>
+<tr>
+<th>2022</th>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>1.3</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>0.0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>min</th>
+<th>p01</th>
+<th>median</th>
+<th>p99</th>
+<th>max</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>AGE</th>
+<td>1.800000e+01</td>
+<td>21.000000</td>
+<td>52.000000</td>
+<td>8.700000e+01</td>
+<td>9.500000e+01</td>
+</tr>
+<tr>
+<th>KIDS</th>
+<td>0.000000e+00</td>
+<td>0.000000</td>
+<td>0.000000</td>
+<td>4.000000e+00</td>
+<td>1.000000e+01</td>
+</tr>
+<tr>
+<th>INCOME</th>
+<td>0.000000e+00</td>
+<td>3418.033670</td>
+<td>102396.580750</td>
+<td>1.884299e+07</td>
+<td>8.926119e+08</td>
+</tr>
+<tr>
+<th>NORMINC</th>
+<td>0.000000e+00</td>
+<td>9049.905280</td>
+<td>106290.100070</td>
+<td>1.665302e+07</td>
+<td>8.926119e+08</td>
+</tr>
+<tr>
+<th>NETWORTH</th>
+<td>-3.162286e+08</td>
+<td>-73575.517532</td>
+<td>335505.351610</td>
+<td>2.917163e+08</td>
+<td>3.959337e+09</td>
+</tr>
+<tr>
+<th>DEBT</th>
+<td>0.000000e+00</td>
+<td>0.000000</td>
+<td>40815.340909</td>
+<td>4.537251e+06</td>
+<td>3.968158e+08</td>
+</tr>
+<tr>
+<th>ASSET</th>
+<td>-3.041506e+07</td>
+<td>183.205815</td>
+<td>487653.403970</td>
+<td>2.944445e+08</td>
+<td>3.959337e+09</td>
+</tr>
+<tr>
+<th>HOMEEQ</th>
+<td>-3.747198e+07</td>
+<td>-13452.247190</td>
+<td>113375.946970</td>
+<td>9.984534e+06</td>
+<td>2.488307e+08</td>
+</tr>
+<tr>
+<th>LEVRATIO</th>
+<td>0.000000e+00</td>
+<td>0.000000</td>
+<td>0.105681</td>
+<td>1.003958e+01</td>
+<td>1.196000e+05</td>
+</tr>
+<tr>
+<th>DEBT2INC</th>
+<td>0.000000e+00</td>
+<td>0.000000</td>
+<td>0.393621</td>
+<td>1.000000e+01</td>
+<td>6.400610e+04</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=13">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [ ]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [7]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">knowledge_availability</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"YEAR"</span><span class="p">,</span> <span class="n">observed</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="n">OPTIONAL_FEATURES</span><span class="p">]</span><span class="o">.</span><span class="n">agg</span><span class="p">(</span>
@@ -8062,6 +9472,108 @@ a.anchor-link {
 <span class="p">)</span>
 <span class="n">display</span><span class="p">(</span><span class="n">knowledge_availability</span><span class="p">)</span>
 </pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>FINLIT</th>
+<th>KNOWL</th>
+</tr>
+<tr>
+<th>YEAR</th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>1989</th>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<th>1992</th>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<th>1995</th>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<th>1998</th>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<th>2001</th>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<th>2004</th>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<th>2007</th>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<th>2010</th>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<th>2013</th>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<th>2016</th>
+<td>30829</td>
+<td>30579</td>
+</tr>
+<tr>
+<th>2019</th>
+<td>28559</td>
+<td>28314</td>
+</tr>
+<tr>
+<th>2022</th>
+<td>22718</td>
+<td>22426</td>
+</tr>
+</tbody>
+</table>
+</div>
 </div>
 </div>
 </div>
@@ -8077,12 +9589,12 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=15">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=15">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [ ]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [8]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">relationship_rows</span> <span class="o">=</span> <span class="p">[]</span>
@@ -8117,6 +9629,248 @@ a.anchor-link {
 </div>
 </div>
 </div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>feature</th>
+<th>group</th>
+<th>weighted_mean_eq_share</th>
+<th>rows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>AGE</td>
+<td>(17.0, 30.0]</td>
+<td>0.158337</td>
+<td>29407</td>
+</tr>
+<tr>
+<th>1</th>
+<td>AGE</td>
+<td>(30.0, 40.0]</td>
+<td>0.241703</td>
+<td>45620</td>
+</tr>
+<tr>
+<th>2</th>
+<td>AGE</td>
+<td>(40.0, 50.0]</td>
+<td>0.277240</td>
+<td>57779</td>
+</tr>
+<tr>
+<th>3</th>
+<td>AGE</td>
+<td>(50.0, 60.0]</td>
+<td>0.281289</td>
+<td>59072</td>
+</tr>
+<tr>
+<th>4</th>
+<td>AGE</td>
+<td>(60.0, 70.0]</td>
+<td>0.224539</td>
+<td>47484</td>
+</tr>
+<tr>
+<th>5</th>
+<td>AGE</td>
+<td>(70.0, 96.0]</td>
+<td>0.175706</td>
+<td>38684</td>
+</tr>
+<tr>
+<th>6</th>
+<td>AGE</td>
+<td>nan</td>
+<td>0.000000</td>
+<td>15</td>
+</tr>
+<tr>
+<th>7</th>
+<td>EDCL</td>
+<td>1</td>
+<td>0.081849</td>
+<td>26768</td>
+</tr>
+<tr>
+<th>8</th>
+<td>EDCL</td>
+<td>2</td>
+<td>0.174849</td>
+<td>67141</td>
+</tr>
+<tr>
+<th>9</th>
+<td>EDCL</td>
+<td>3</td>
+<td>0.218808</td>
+<td>62638</td>
+</tr>
+<tr>
+<th>10</th>
+<td>EDCL</td>
+<td>4</td>
+<td>0.349030</td>
+<td>121514</td>
+</tr>
+<tr>
+<th>11</th>
+<td>INCOME</td>
+<td>(-0.001, 40449.463]</td>
+<td>0.076735</td>
+<td>55687</td>
+</tr>
+<tr>
+<th>12</th>
+<td>INCOME</td>
+<td>(40449.463, 77306.087]</td>
+<td>0.180280</td>
+<td>55585</td>
+</tr>
+<tr>
+<th>13</th>
+<td>INCOME</td>
+<td>(77306.087, 137219.484]</td>
+<td>0.278873</td>
+<td>55613</td>
+</tr>
+<tr>
+<th>14</th>
+<td>INCOME</td>
+<td>(137219.484, 374161.662]</td>
+<td>0.389962</td>
+<td>55574</td>
+</tr>
+<tr>
+<th>15</th>
+<td>INCOME</td>
+<td>(374161.662, 892611857.83]</td>
+<td>0.499538</td>
+<td>55602</td>
+</tr>
+<tr>
+<th>16</th>
+<td>RISK_TOLERANCE</td>
+<td>higher</td>
+<td>0.306995</td>
+<td>14269</td>
+</tr>
+<tr>
+<th>17</th>
+<td>RISK_TOLERANCE</td>
+<td>middle_or_missing</td>
+<td>0.314318</td>
+<td>172238</td>
+</tr>
+<tr>
+<th>18</th>
+<td>RISK_TOLERANCE</td>
+<td>none</td>
+<td>0.112113</td>
+<td>91554</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>Spearman correlation with EQ_SHARE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>ASSET</th>
+<td>0.549628</td>
+</tr>
+<tr>
+<th>NORMINC</th>
+<td>0.539408</td>
+</tr>
+<tr>
+<th>INCOME</th>
+<td>0.535101</td>
+</tr>
+<tr>
+<th>NETWORTH</th>
+<td>0.524299</td>
+</tr>
+<tr>
+<th>HOMEEQ</th>
+<td>0.421191</td>
+</tr>
+<tr>
+<th>DEBT</th>
+<td>0.257153</td>
+</tr>
+<tr>
+<th>AGE</th>
+<td>0.106875</td>
+</tr>
+<tr>
+<th>LEVRATIO</th>
+<td>-0.101166</td>
+</tr>
+<tr>
+<th>DEBT2INC</th>
+<td>0.078171</td>
+</tr>
+<tr>
+<th>KIDS</th>
+<td>0.005873</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
 </div>
 <div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=16">
 <div class="jp-Cell-inputWrapper" tabindex="0">
@@ -8128,18 +9882,543 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=17">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=17">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [ ]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [9]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="k">assert</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">FEATURES</span><span class="p">)</span> <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="n">LEAKAGE_COLUMNS</span><span class="p">))</span>
 <span class="n">display</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">reports_dir</span><span class="p">()</span> <span class="o">/</span> <span class="s2">"feature_dictionary.csv"</span><span class="p">))</span>
 <span class="n">display</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">reports_dir</span><span class="p">()</span> <span class="o">/</span> <span class="s2">"data_audit.csv"</span><span class="p">))</span>
 </pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>variable</th>
+<th>role</th>
+<th>description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>AGE</td>
+<td>main feature</td>
+<td>Reference person's age; values outside the ana...</td>
+</tr>
+<tr>
+<th>1</th>
+<td>KIDS</td>
+<td>main feature</td>
+<td>Number of children in the family.</td>
+</tr>
+<tr>
+<th>2</th>
+<td>INCOME</td>
+<td>main feature</td>
+<td>Family income in the archived SCF extract doll...</td>
+</tr>
+<tr>
+<th>3</th>
+<td>NORMINC</td>
+<td>main feature</td>
+<td>SCF-normalized income; unavailable in the earl...</td>
+</tr>
+<tr>
+<th>4</th>
+<td>NETWORTH</td>
+<td>main feature</td>
+<td>Net worth; negative values are valid and retai...</td>
+</tr>
+<tr>
+<th>5</th>
+<td>DEBT</td>
+<td>main feature</td>
+<td>Total debt.</td>
+</tr>
+<tr>
+<th>6</th>
+<td>ASSET</td>
+<td>main feature</td>
+<td>Total assets.</td>
+</tr>
+<tr>
+<th>7</th>
+<td>HOMEEQ</td>
+<td>main feature</td>
+<td>Home equity; negative values are retained if p...</td>
+</tr>
+<tr>
+<th>8</th>
+<td>LEVRATIO</td>
+<td>main feature</td>
+<td>Leverage ratio.</td>
+</tr>
+<tr>
+<th>9</th>
+<td>DEBT2INC</td>
+<td>main feature</td>
+<td>Debt-to-income ratio.</td>
+</tr>
+<tr>
+<th>10</th>
+<td>YEAR</td>
+<td>main feature</td>
+<td>SCF survey wave, used as a categorical period ...</td>
+</tr>
+<tr>
+<th>11</th>
+<td>HHSEX</td>
+<td>main feature</td>
+<td>Sex classification for the reference person.</td>
+</tr>
+<tr>
+<th>12</th>
+<td>EDCL</td>
+<td>main feature</td>
+<td>Four-category education classification.</td>
+</tr>
+<tr>
+<th>13</th>
+<td>MARRIED</td>
+<td>main feature</td>
+<td>Marital status category.</td>
+</tr>
+<tr>
+<th>14</th>
+<td>RACECL4</td>
+<td>main feature</td>
+<td>Four-category race classification.</td>
+</tr>
+<tr>
+<th>15</th>
+<td>OCCAT1</td>
+<td>main feature</td>
+<td>Occupation category.</td>
+</tr>
+<tr>
+<th>16</th>
+<td>OCCAT2</td>
+<td>main feature</td>
+<td>Alternative occupation category.</td>
+</tr>
+<tr>
+<th>17</th>
+<td>INDCAT</td>
+<td>main feature</td>
+<td>Industry category.</td>
+</tr>
+<tr>
+<th>18</th>
+<td>LF</td>
+<td>main feature</td>
+<td>Labour-force status.</td>
+</tr>
+<tr>
+<th>19</th>
+<td>HOUSECL</td>
+<td>main feature</td>
+<td>Homeownership classification.</td>
+</tr>
+<tr>
+<th>20</th>
+<td>HBUS</td>
+<td>main feature</td>
+<td>Indicator for owning a business.</td>
+</tr>
+<tr>
+<th>21</th>
+<td>RISK_TOLERANCE</td>
+<td>main feature</td>
+<td>Combined higher, no, or middle/missing risk to...</td>
+</tr>
+<tr>
+<th>22</th>
+<td>TURNDOWN</td>
+<td>main feature</td>
+<td>Credit application turned down indicator.</td>
+</tr>
+<tr>
+<th>23</th>
+<td>LATE</td>
+<td>main feature</td>
+<td>Late credit payment indicator.</td>
+</tr>
+<tr>
+<th>24</th>
+<td>FINLIT</td>
+<td>extension only</td>
+<td>Financial literacy score; used only in the 201...</td>
+</tr>
+<tr>
+<th>25</th>
+<td>KNOWL</td>
+<td>extension only</td>
+<td>Self-rated financial knowledge; used only in t...</td>
+</tr>
+<tr>
+<th>26</th>
+<td>INTERNET</td>
+<td>excluded partial-wave feature</td>
+<td>Not included in the main model because availab...</td>
+</tr>
+<tr>
+<th>27</th>
+<td>IFINPRO</td>
+<td>excluded partial-wave feature</td>
+<td>Not included in the main model because availab...</td>
+</tr>
+<tr>
+<th>28</th>
+<td>ISELF</td>
+<td>excluded partial-wave feature</td>
+<td>Not included in the main model because availab...</td>
+</tr>
+<tr>
+<th>29</th>
+<td>SAVED</td>
+<td>excluded partial-wave feature</td>
+<td>Not included in the main model because availab...</td>
+</tr>
+<tr>
+<th>30</th>
+<td>WSAVED</td>
+<td>excluded partial-wave feature</td>
+<td>Not included in the main model because availab...</td>
+</tr>
+<tr>
+<th>31</th>
+<td>STOCKS</td>
+<td>target leakage excluded</td>
+<td>Direct equity component, ownership proxy, trad...</td>
+</tr>
+<tr>
+<th>32</th>
+<td>HSTOCKS</td>
+<td>target leakage excluded</td>
+<td>Direct equity component, ownership proxy, trad...</td>
+</tr>
+<tr>
+<th>33</th>
+<td>NSTOCKS</td>
+<td>target leakage excluded</td>
+<td>Direct equity component, ownership proxy, trad...</td>
+</tr>
+<tr>
+<th>34</th>
+<td>DEQ</td>
+<td>target leakage excluded</td>
+<td>Direct equity component, ownership proxy, trad...</td>
+</tr>
+<tr>
+<th>35</th>
+<td>RETEQ</td>
+<td>target leakage excluded</td>
+<td>Direct equity component, ownership proxy, trad...</td>
+</tr>
+<tr>
+<th>36</th>
+<td>STMUTF</td>
+<td>target leakage excluded</td>
+<td>Direct equity component, ownership proxy, trad...</td>
+</tr>
+<tr>
+<th>37</th>
+<td>COMUTF</td>
+<td>target leakage excluded</td>
+<td>Direct equity component, ownership proxy, trad...</td>
+</tr>
+<tr>
+<th>38</th>
+<td>NMMF</td>
+<td>target leakage excluded</td>
+<td>Direct equity component, ownership proxy, trad...</td>
+</tr>
+<tr>
+<th>39</th>
+<td>HEQUITY</td>
+<td>target leakage excluded</td>
+<td>Direct equity component, ownership proxy, trad...</td>
+</tr>
+<tr>
+<th>40</th>
+<td>EQUITINC</td>
+<td>target leakage excluded</td>
+<td>Direct equity component, ownership proxy, trad...</td>
+</tr>
+<tr>
+<th>41</th>
+<td>KGSTMF</td>
+<td>target leakage excluded</td>
+<td>Direct equity component, ownership proxy, trad...</td>
+</tr>
+<tr>
+<th>42</th>
+<td>HBROK</td>
+<td>target leakage excluded</td>
+<td>Direct equity component, ownership proxy, trad...</td>
+</tr>
+<tr>
+<th>43</th>
+<td>HTRAD</td>
+<td>target leakage excluded</td>
+<td>Direct equity component, ownership proxy, trad...</td>
+</tr>
+<tr>
+<th>44</th>
+<td>NTRAD</td>
+<td>target leakage excluded</td>
+<td>Direct equity component, ownership proxy, trad...</td>
+</tr>
+<tr>
+<th>45</th>
+<td>WILSH</td>
+<td>target leakage excluded</td>
+<td>Direct equity component, ownership proxy, trad...</td>
+</tr>
+<tr>
+<th>46</th>
+<td>INTDIVINC</td>
+<td>target leakage excluded</td>
+<td>Direct equity component, ownership proxy, trad...</td>
+</tr>
+<tr>
+<th>47</th>
+<td>KGINC</td>
+<td>target leakage excluded</td>
+<td>Direct equity component, ownership proxy, trad...</td>
+</tr>
+<tr>
+<th>48</th>
+<td>EQUITY</td>
+<td>target leakage excluded</td>
+<td>Direct equity component, ownership proxy, trad...</td>
+</tr>
+<tr>
+<th>49</th>
+<td>FIN</td>
+<td>target leakage excluded</td>
+<td>Direct equity component, ownership proxy, trad...</td>
+</tr>
+<tr>
+<th>50</th>
+<td>EQ_SHARE</td>
+<td>target</td>
+<td>EQUITY divided by FIN, for FIN &gt; 0.</td>
+</tr>
+<tr>
+<th>51</th>
+<td>WGT</td>
+<td>survey weight</td>
+<td>SCF WGT; retained at its supplied implicate-le...</td>
+</tr>
+<tr>
+<th>52</th>
+<td>HOUSEHOLD_ID</td>
+<td>split group</td>
+<td>Year-specific family ID shared by all five imp...</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>year</th>
+<th>rows_raw</th>
+<th>households_raw</th>
+<th>rows_fin_zero_or_negative</th>
+<th>rows_target_outside_0_1</th>
+<th>rows_missing_or_nonpositive_weight</th>
+<th>rows_modelled</th>
+<th>households_modelled</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>1989</td>
+<td>15715</td>
+<td>3143</td>
+<td>1178</td>
+<td>0</td>
+<td>0</td>
+<td>14537</td>
+<td>2912</td>
+</tr>
+<tr>
+<th>1</th>
+<td>1992</td>
+<td>19530</td>
+<td>3906</td>
+<td>1332</td>
+<td>0</td>
+<td>0</td>
+<td>18198</td>
+<td>3654</td>
+</tr>
+<tr>
+<th>2</th>
+<td>1995</td>
+<td>21495</td>
+<td>4299</td>
+<td>1315</td>
+<td>0</td>
+<td>0</td>
+<td>20180</td>
+<td>4045</td>
+</tr>
+<tr>
+<th>3</th>
+<td>1998</td>
+<td>21525</td>
+<td>4305</td>
+<td>1204</td>
+<td>0</td>
+<td>0</td>
+<td>20321</td>
+<td>4070</td>
+</tr>
+<tr>
+<th>4</th>
+<td>2001</td>
+<td>22210</td>
+<td>4442</td>
+<td>1139</td>
+<td>0</td>
+<td>0</td>
+<td>21071</td>
+<td>4218</td>
+</tr>
+<tr>
+<th>5</th>
+<td>2004</td>
+<td>22595</td>
+<td>4519</td>
+<td>1166</td>
+<td>0</td>
+<td>0</td>
+<td>21429</td>
+<td>4291</td>
+</tr>
+<tr>
+<th>6</th>
+<td>2007</td>
+<td>22085</td>
+<td>4417</td>
+<td>1040</td>
+<td>0</td>
+<td>0</td>
+<td>21045</td>
+<td>4213</td>
+</tr>
+<tr>
+<th>7</th>
+<td>2010</td>
+<td>32410</td>
+<td>6482</td>
+<td>1816</td>
+<td>0</td>
+<td>0</td>
+<td>30594</td>
+<td>6121</td>
+</tr>
+<tr>
+<th>8</th>
+<td>2013</td>
+<td>30075</td>
+<td>6015</td>
+<td>1495</td>
+<td>0</td>
+<td>0</td>
+<td>28580</td>
+<td>5720</td>
+</tr>
+<tr>
+<th>9</th>
+<td>2016</td>
+<td>31240</td>
+<td>6248</td>
+<td>411</td>
+<td>0</td>
+<td>0</td>
+<td>30829</td>
+<td>6166</td>
+</tr>
+<tr>
+<th>10</th>
+<td>2019</td>
+<td>28885</td>
+<td>5777</td>
+<td>326</td>
+<td>0</td>
+<td>0</td>
+<td>28559</td>
+<td>5713</td>
+</tr>
+<tr>
+<th>11</th>
+<td>2022</td>
+<td>22975</td>
+<td>4595</td>
+<td>257</td>
+<td>0</td>
+<td>0</td>
+<td>22718</td>
+<td>4545</td>
+</tr>
+</tbody>
+</table>
+</div>
 </div>
 </div>
 </div>

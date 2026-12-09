@@ -70,6 +70,14 @@ def test_clean_data_converts_special_codes_and_preserves_valid_negatives(
     assert model["NETWORTH"].iloc[0] == -1234
 
 
+def test_clean_data_audit_raw_rows_sum_to_input_rows() -> None:
+    """Wave audit counts every raw row once despite categorical YEAR casting."""
+    raw = raw_frame()
+    _, audit = clean_data(raw)
+    assert int(audit["rows_raw"].sum()) == len(raw)
+    assert int(audit.loc[audit["year"].eq(2022), "rows_raw"].iloc[0]) == len(raw)
+
+
 def test_clean_data_drops_negative_kids_as_missing() -> None:
     """Negative child-count response codes are converted to missing."""
     raw = raw_frame().iloc[[3]].copy()
