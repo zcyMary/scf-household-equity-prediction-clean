@@ -18,8 +18,8 @@ jobs:
       - name: Install locked environment
         run: pixi install --locked
       - name: Install project package
-        run: pixi run python -m pip install -e . --no-deps
+        run: pixi run install-project
       - name: Run pre-commit hooks
-        run: pixi run pre-commit run --all-files
+        run: pixi run check
       - name: Run unit tests
-        run: pixi run pytest
+        run: pixi run test
