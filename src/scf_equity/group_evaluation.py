@@ -39,7 +39,9 @@ def household_evaluation_frame(
     """Aggregate implicate rows to one weighted actual/prediction pair per family."""
     required = {actual_column, prediction_column, weight_column, household_column}
     if not required.issubset(frame.columns):
-        raise ValueError(f"Missing columns required for household evaluation: {required}")
+        raise ValueError(
+            f"Missing columns required for household evaluation: {required}"
+        )
 
     rows: list[dict[str, float | int | str]] = []
     for household, part in frame.groupby(household_column, sort=False, observed=True):
@@ -85,9 +87,7 @@ def group_evaluation_table(
         }
         row.update(
             {
-                "mean_actual": float(
-                    np.average(part[actual_column], weights=weights)
-                ),
+                "mean_actual": float(np.average(part[actual_column], weights=weights)),
                 "mean_predicted": float(
                     np.average(part[prediction_column], weights=weights)
                 ),
@@ -103,12 +103,13 @@ def group_evaluation_table(
 def decile_evaluation_table(
     frame: pd.DataFrame,
     prediction_column: str = "prediction",
+    ranking_column: str | None = None,
     actual_column: str = TARGET,
     weight_column: str = WEIGHT,
     household_column: str = GROUP,
     n_deciles: int = 10,
 ) -> pd.DataFrame:
-    """Compare weighted actual/predicted shares across household prediction deciles."""
+    """Compare household means in deciles defined by one shared prediction rank."""
     households = household_evaluation_frame(
         frame,
         actual_column=actual_column,
@@ -118,23 +119,40 @@ def decile_evaluation_table(
     )
     if households.empty:
         return pd.DataFrame()
+    ranking_column = ranking_column or prediction_column
+    if ranking_column == prediction_column:
+        households["rank_score"] = households["predicted"]
+    else:
+        ranking = household_evaluation_frame(
+            frame,
+            actual_column=actual_column,
+            prediction_column=ranking_column,
+            weight_column=weight_column,
+            household_column=household_column,
+        )
+        households = households.merge(
+            ranking[[household_column, "predicted"]].rename(
+                columns={"predicted": "rank_score"}
+            ),
+            on=household_column,
+            validate="one_to_one",
+        )
     households["decile"] = (
-        pd.qcut(households["predicted"], q=n_deciles, labels=False, duplicates="drop")
+        pd.qcut(households["rank_score"], q=n_deciles, labels=False, duplicates="drop")
         + 1
     )
-    rows: list[dict[str, float | int]] = []
+    rows: list[dict[str, float | int | str]] = []
     for decile, part in households.groupby("decile", observed=True, sort=True):
         weights = part["weight"].to_numpy()
         rows.append(
             {
                 "decile": int(decile),
                 "mean_actual": float(np.average(part["actual"], weights=weights)),
-                "mean_predicted": float(
-                    np.average(part["predicted"], weights=weights)
-                ),
+                "mean_predicted": float(np.average(part["predicted"], weights=weights)),
                 "weight_sum": float(weights.sum()),
                 "n_households": int(len(part)),
                 "n_rows": int(part["n_rows"].sum()),
+                "decile_reference": ranking_column,
             }
         )
     return pd.DataFrame(rows)
@@ -174,11 +192,17 @@ def summarize_group_evaluation(
 
 def plot_group_calibration(groups: pd.DataFrame, ax: Axes) -> None:
     """Compare observed and predicted means in demographic group cells."""
-    lower = min(float(groups["mean_actual"].min()), float(groups["mean_predicted"].min()))
-    upper = max(float(groups["mean_actual"].max()), float(groups["mean_predicted"].max()))
+    lower = min(
+        float(groups["mean_actual"].min()), float(groups["mean_predicted"].min())
+    )
+    upper = max(
+        float(groups["mean_actual"].max()), float(groups["mean_predicted"].max())
+    )
     padding = max((upper - lower) * 0.08, 0.01)
     limits = (max(0.0, lower - padding), min(1.0, upper + padding))
-    ax.plot(limits, limits, linestyle="--", color="#666666", label="Perfect calibration")
+    ax.plot(
+        limits, limits, linestyle="--", color="#666666", label="Perfect calibration"
+    )
     colors = {"GLM": "#4C72B0", "LGBM": "#DD8452"}
     for model_name, part in groups.groupby("model", observed=True, sort=True):
         ax.scatter(
@@ -204,10 +228,20 @@ def plot_group_calibration(groups: pd.DataFrame, ax: Axes) -> None:
 def plot_decile_comparison(deciles: pd.DataFrame, ax: Axes) -> None:
     """Compare observed shares and both models' predictions in each decile."""
     pivot = deciles.pivot(index="decile", columns="model", values="mean_predicted")
-    observed = deciles.groupby("decile", observed=True)["mean_actual"].mean()
+    observed = (
+        deciles.loc[deciles["model"].eq("LGBM"), ["decile", "mean_actual"]]
+        .drop_duplicates("decile")
+        .set_index("decile")["mean_actual"]
+    )
     x = np.arange(len(pivot))
     width = 0.25
-    ax.bar(x - width, observed.reindex(pivot.index), width, color="#777777", label="Observed")
+    ax.bar(
+        x - width,
+        observed.reindex(pivot.index),
+        width,
+        color="#777777",
+        label="Observed",
+    )
     ax.bar(
         x,
         pivot["GLM"],
@@ -228,7 +262,17 @@ def plot_decile_comparison(deciles: pd.DataFrame, ax: Axes) -> None:
         ylabel="Weighted mean equity share",
         xticks=x,
         xticklabels=pivot.index.astype(int),
-        ylim=(0, min(1.0, max(0.1, float(deciles[["mean_actual", "mean_predicted"]].max().max()) * 1.15))),
+        ylim=(
+            0,
+            min(
+                1.0,
+                max(
+                    0.1,
+                    float(deciles[["mean_actual", "mean_predicted"]].max().max())
+                    * 1.15,
+                ),
+            ),
+        ),
     )
     ax.grid(axis="y", alpha=0.2)
     ax.legend(frameon=False)

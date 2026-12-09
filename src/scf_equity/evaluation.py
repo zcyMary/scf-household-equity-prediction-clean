@@ -171,6 +171,9 @@ def grouped_metrics(
             if "HOUSEHOLD_ID" in group
             else None,
         )
+        # Keep the existing year/income breakdown schema stable; weighted R² is
+        # added to the headline metrics table and the new group-evaluation outputs.
+        metric.pop("weighted_r2")
         metric[group_column] = str(group_value)
         rows.append(metric)
     return pd.DataFrame(rows)

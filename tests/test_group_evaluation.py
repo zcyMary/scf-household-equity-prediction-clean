@@ -77,6 +77,25 @@ def test_decile_table_has_ten_household_bins() -> None:
     assert int(deciles["n_rows"].sum()) == len(frame)
 
 
+def test_model_decile_tables_share_one_rank_and_observed_mean() -> None:
+    """GLM and LGBM are compared on the same LGBM-ranked families in each bin."""
+    frame = example_frame()
+    frame["PRED_GLM"] = frame["prediction"]
+    frame["PRED_LGBM"] = frame["prediction"] + 0.03
+    tables = [
+        decile_evaluation_table(
+            frame,
+            prediction_column=f"PRED_{model}",
+            ranking_column="PRED_LGBM",
+        ).assign(model=model)
+        for model in ("GLM", "LGBM")
+    ]
+    combined = pd.concat(tables, ignore_index=True)
+    means = combined.pivot(index="decile", columns="model", values="mean_actual")
+    assert means["GLM"].equals(means["LGBM"])
+    assert set(combined["decile_reference"]) == {"PRED_LGBM"}
+
+
 def test_age_bands_include_missing_values() -> None:
     """Invalid or absent ages receive an explicit missing category."""
     bands = add_age_band(pd.Series([18, 30, 31, 95, np.nan]))

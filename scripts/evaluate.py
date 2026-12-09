@@ -126,11 +126,18 @@ def main() -> None:
     group_summaries: list[dict[str, float | int | str]] = []
     group_base = test[[GROUP, "EDCL", "AGE", WEIGHT, TARGET]].copy()
     group_base["AGE_BAND"] = add_age_band(group_base["AGE"])
+    decile_base = group_base.copy()
+    for model_name, prediction in test_predictions.items():
+        decile_base[f"PRED_{model_name}"] = prediction
     for model_name, prediction in test_predictions.items():
         group_frame = group_base.copy()
         group_frame["prediction"] = prediction
         group_table = group_evaluation_table(group_frame)
-        decile_table = decile_evaluation_table(group_frame)
+        decile_table = decile_evaluation_table(
+            decile_base,
+            prediction_column=f"PRED_{model_name}",
+            ranking_column="PRED_LGBM",
+        )
         summary: dict[str, float | int | str] = {
             "model": model_name,
             "group_columns": ",".join(GROUP_COLS),
