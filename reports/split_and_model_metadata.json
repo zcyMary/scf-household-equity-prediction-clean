@@ -21,16 +21,6 @@
       "reg_lambda": 0.06338653441536259
     }
   },
-  "lgbm_final_estimators": 126,
-  "lgbm_early_stopping": {
-    "maximum_rounds": 1500,
-    "patience": 100,
-    "validation_groups_fraction_of_outer_train": 0.1,
-    "validation_source": "inner household-group split within training households; test households excluded",
-    "selected_best_iteration": 126,
-    "stopped_round": 226
-  },
-  "test_set_used_for_tuning": false,
   "config": {
     "random_state": 42,
     "test_size_by_household": 0.2,
@@ -97,5 +87,15 @@
       "household_bootstrap_replicates": 1000
     }
   },
-  "lgbm_cv_median_best_estimators": 197
+  "lgbm_cv_median_best_estimators": 197,
+  "lgbm_final_estimators": 126,
+  "lgbm_early_stopping": {
+    "maximum_rounds": 1500,
+    "patience": 100,
+    "validation_groups_fraction_of_outer_train": 0.1,
+    "validation_source": "inner household-group split within training households; test households excluded",
+    "selected_best_iteration": 126,
+    "stopped_round": 226
+  },
+  "test_set_used_for_tuning": false
 }
