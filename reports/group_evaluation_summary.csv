@@ -1,0 +1,3 @@
+model,group_columns,household_weighted_r2,group_weighted_r2,n_groups,n_households
+GLM,"EDCL,AGE_BAND",0.31878309931726956,0.9784742890754096,24,11134
+LGBM,"EDCL,AGE_BAND",0.3346951408560189,0.9824240730700244,24,11134

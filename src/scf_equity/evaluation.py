@@ -73,6 +73,23 @@ def normalized_weighted_gini(
     return float(model_gini / oracle_gini) if oracle_gini > 0 else 0.0
 
 
+def weighted_r2(
+    actual: np.ndarray, predicted: np.ndarray, sample_weight: np.ndarray
+) -> float:
+    """Compute weighted coefficient of determination around the weighted mean."""
+    y = np.asarray(actual, dtype=float)
+    p = np.asarray(predicted, dtype=float)
+    weights = np.asarray(sample_weight, dtype=float)
+    if not (len(y) == len(p) == len(weights)) or weights.sum() <= 0:
+        raise ValueError("R-squared inputs must align and have positive total weight")
+    mean = float(np.average(y, weights=weights))
+    residual_sum = float(np.sum(weights * (y - p) ** 2))
+    total_sum = float(np.sum(weights * (y - mean) ** 2))
+    if total_sum <= 0:
+        return 0.0
+    return float(1.0 - residual_sum / total_sum)
+
+
 def weighted_metrics(
     actual: np.ndarray,
     predicted: np.ndarray,
@@ -88,6 +105,7 @@ def weighted_metrics(
         "model": label,
         "weighted_binomial_deviance": binomial_deviance(y, p, weights),
         "weighted_normalized_gini": normalized_weighted_gini(y, p, weights),
+        "weighted_r2": weighted_r2(y, p, weights),
         "weighted_mae": float(np.average(np.abs(y - p), weights=weights)),
         "weighted_rmse": float(np.sqrt(np.average((y - p) ** 2, weights=weights))),
         "calibration_bias_pred_minus_actual": float(np.average(p - y, weights=weights)),

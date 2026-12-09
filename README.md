@@ -6,14 +6,22 @@ This project examines which household characteristics are associated with the sh
 
 The final models were evaluated once on the held-out 20% of household groups: 55,628 implicate rows from 11,134 households. Lower weighted binomial deviance is better. Both fitted models outperform the training-mean baselines on the held-out sample. Their normalized weighted Gini scores are close (0.6079 for GLM and 0.6208 for LightGBM), so their ranking performance is similar; both are well above the constant-score baseline. A normalized Gini of 1 is ideal ranking, while 0 indicates no ranking skill.
 
-| Model | Weighted binomial deviance | Normalized weighted Gini | Weighted MAE | Weighted RMSE | Calibration bias |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Fractional-logit GLM | 0.9140 | 0.6079 | 0.1901 | 0.2555 | 0.0031 |
-| LightGBM | **0.9059** | **0.6208** | **0.1878** | **0.2527** | 0.0029 |
-| Training weighted-mean baseline | 1.0813 | 0.0000 | 0.2594 | 0.3048 | 0.0000 |
-| Training year-specific-mean baseline | 1.0664 | 0.1615 | 0.2539 | 0.3007 | 0.0001 |
+| Model | Weighted binomial deviance | Normalized weighted Gini | Weighted R² | Weighted MAE | Weighted RMSE | Calibration bias |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fractional-logit GLM | 0.9140 | 0.6079 | 0.2975 | 0.1901 | 0.2555 | 0.0031 |
+| LightGBM | **0.9059** | **0.6208** | **0.3126** | **0.1878** | **0.2527** | 0.0029 |
+| Training weighted-mean baseline | 1.0813 | 0.0000 | 0.0000 | 0.2594 | 0.3048 | 0.0000 |
+| Training year-specific-mean baseline | 1.0664 | 0.1615 | 0.0265 | 0.2539 | 0.3007 | 0.0001 |
 
 A paired household-cluster bootstrap estimates the LightGBM-minus-GLM deviance difference as **−0.0081**, with a 95% interval **[−0.0108, −0.0056]** over 1,000 replicates. The model comparison and all metric columns are in [`reports/metrics.csv`](reports/metrics.csv) and [`reports/model_comparison_bootstrap.csv`](reports/model_comparison_bootstrap.csv). To regenerate the test metrics and figures, run `pixi run evaluate` after training.
+
+The table's `weighted_r2` is computed across test implicate rows using `WGT`.
+
+### Household and group-level fit
+
+For LightGBM, weighted R² is **0.335** after aggregating each family's implicates to one weighted mean, while weighted R² across **24** pre-specified education-by-age groups is **0.982**. The groups are the cross-classification `GROUP_COLS = ("EDCL", "AGE_BAND")`, with age bands 18–30, 31–40, 41–50, 51–60, 61–70, and 71–95. The gap reflects substantial differences between families within the same demographic group; good group-mean calibration supports group-level comparisons, not precise predictions for every household. Across household prediction deciles, LightGBM slightly underpredicts the highest decile (0.574 versus an observed 0.598), while GLM overpredicts it (0.596 versus 0.558). Group R² changes mechanically with group granularity and is therefore supplementary. The summary values come from [`reports/group_evaluation_summary.csv`](reports/group_evaluation_summary.csv), with cell and decile results in [`reports/group_metrics.csv`](reports/group_metrics.csv) and [`reports/decile_metrics.csv`](reports/decile_metrics.csv). `pixi run evaluate` regenerates these outputs.
+
+![GLM and LightGBM group calibration and household prediction-decile comparison](reports/figures/group_diagnostics.png)
 
 ### Calibration on the held-out households
 

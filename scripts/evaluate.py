@@ -14,6 +14,14 @@ from scf_equity.evaluation import (
     household_bootstrap_deviance_difference,
     weighted_metrics,
 )
+from scf_equity.group_evaluation import (
+    GROUP_COLS,
+    add_age_band,
+    decile_evaluation_table,
+    group_evaluation_table,
+    plot_group_diagnostics,
+    summarize_group_evaluation,
+)
 from scf_equity.models import feature_columns
 from scf_equity.paths import data_dir, models_dir, reports_dir
 from scf_equity.plotting import (
@@ -112,6 +120,41 @@ def main() -> None:
     figure_dir = reports_dir() / "figures"
     figure_dir.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(metrics).to_csv(reports_dir() / "metrics.csv", index=False)
+
+    group_tables: list[pd.DataFrame] = []
+    decile_tables: list[pd.DataFrame] = []
+    group_summaries: list[dict[str, float | int | str]] = []
+    group_base = test[[GROUP, "EDCL", "AGE", WEIGHT, TARGET]].copy()
+    group_base["AGE_BAND"] = add_age_band(group_base["AGE"])
+    for model_name, prediction in test_predictions.items():
+        group_frame = group_base.copy()
+        group_frame["prediction"] = prediction
+        group_table = group_evaluation_table(group_frame)
+        decile_table = decile_evaluation_table(group_frame)
+        summary: dict[str, float | int | str] = {
+            "model": model_name,
+            "group_columns": ",".join(GROUP_COLS),
+            **summarize_group_evaluation(group_frame, group_table),
+        }
+        group_table.insert(0, "model", model_name)
+        decile_table.insert(0, "model", model_name)
+        group_tables.append(group_table)
+        decile_tables.append(decile_table)
+        group_summaries.append(summary)
+    combined_groups = pd.concat(group_tables, ignore_index=True)
+    combined_deciles = pd.concat(decile_tables, ignore_index=True)
+    plot_group_diagnostics(
+        combined_groups,
+        combined_deciles,
+        figure_dir / "group_diagnostics.png",
+        title="Household equity-share calibration by group and prediction rank",
+    )
+    combined_groups.to_csv(reports_dir() / "group_metrics.csv", index=False)
+    combined_deciles.to_csv(reports_dir() / "decile_metrics.csv", index=False)
+    pd.DataFrame(group_summaries).to_csv(
+        reports_dir() / "group_evaluation_summary.csv", index=False
+    )
+
     plot_lorenz(
         test[TARGET].to_numpy(),
         test_predictions,
