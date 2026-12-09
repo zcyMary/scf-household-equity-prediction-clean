@@ -258,7 +258,7 @@ def plot_decile_comparison(deciles: pd.DataFrame, ax: Axes) -> None:
     )
     ax.set(
         title="Calibration by household prediction decile",
-        xlabel="Household prediction decile",
+        xlabel="Household decile of LightGBM prediction",
         ylabel="Weighted mean equity share",
         xticks=x,
         xticklabels=pivot.index.astype(int),
