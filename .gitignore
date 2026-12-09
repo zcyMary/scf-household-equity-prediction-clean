@@ -1,6 +1,7 @@
 .DS_Store
 .venv/
 .conda/
+.pixi/
 __pycache__/
 *.py[cod]
 .pytest_cache/

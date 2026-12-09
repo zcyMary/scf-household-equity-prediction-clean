@@ -13,7 +13,7 @@ The final models were evaluated once on the held-out 20% of household groups: 55
 | Training weighted-mean baseline | 1.0813 | 0.0000 | 0.2594 | 0.3048 | 0.0000 |
 | Training year-specific-mean baseline | 1.0664 | 0.1615 | 0.2539 | 0.3007 | 0.0001 |
 
-A paired household-cluster bootstrap estimates the LightGBM-minus-GLM deviance difference as **−0.0081**, with a 95% interval **[−0.0108, −0.0056]** over 1,000 replicates. The model comparison and all metric columns are in [`reports/metrics.csv`](reports/metrics.csv) and [`reports/model_comparison_bootstrap.csv`](reports/model_comparison_bootstrap.csv). To regenerate the test metrics and figures, run `python scripts/evaluate.py` after training.
+A paired household-cluster bootstrap estimates the LightGBM-minus-GLM deviance difference as **−0.0081**, with a 95% interval **[−0.0108, −0.0056]** over 1,000 replicates. The model comparison and all metric columns are in [`reports/metrics.csv`](reports/metrics.csv) and [`reports/model_comparison_bootstrap.csv`](reports/model_comparison_bootstrap.csv). To regenerate the test metrics and figures, run `pixi run python scripts/evaluate.py` after training.
 
 ### Calibration on the held-out households
 
@@ -50,7 +50,8 @@ scf-household-equity-prediction/
 ├── .pre-commit-config.yaml
 ├── config.yaml                 # seed, split, search, early-stopping and evaluation settings
 ├── .github/workflows/ci.yml      # pre-commit and pytest on pushes and pull requests
-├── environment.yml
+├── pixi.toml                   # Pixi package and task manifest
+├── pixi.lock                   # locked cross-platform environment
 └── pyproject.toml
 ```
 
@@ -58,22 +59,21 @@ All project paths are resolved from `pyproject.toml`; no machine-specific absolu
 
 ## Quick start
 
-Python 3.12, Git, `curl`, and Conda/Mamba are required. From the repository root:
+Git, Pixi, and `curl` are required. Install Pixi using the [official installation instructions](https://pixi.prefix.dev/latest/installation/). From the repository root:
 
 ```bash
-conda env create -f environment.yml
-conda activate scf-household-equity
-python -m pip install -e ".[dev]"
-python scripts/prepare_data.py
-jupyter lab notebooks/eda_cleaning.ipynb
-jupyter nbconvert --to html --execute notebooks/eda_cleaning.ipynb \
+pixi install --locked
+pixi run python -m pip install -e . --no-deps
+pixi run python scripts/prepare_data.py
+pixi run jupyter lab notebooks/eda_cleaning.ipynb
+pixi run jupyter nbconvert --to html --execute notebooks/eda_cleaning.ipynb \
   --output eda_cleaning.html --output-dir reports
 export OMP_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
-python scripts/model_training.py
-python scripts/evaluate.py
-pytest
-pre-commit run --all-files
+pixi run python scripts/model_training.py
+pixi run python scripts/evaluate.py
+pixi run pytest
+pixi run pre-commit run --all-files
 ```
 
 Reproducibility and modelling settings are kept in [`config.yaml`](config.yaml):
@@ -107,7 +107,7 @@ Both models use a score-logit objective for the fractional outcome. GLM regulari
 
 The final test set is evaluated once. Metrics include weighted binomial deviance, normalized weighted Gini, MAE, RMSE, calibration bias, training weighted-mean and year-specific-mean baselines, and breakdowns by year and training-defined income quintile. The normalized Gini compares model ranking with the ideal outcome ranking; it is 1 for a perfect ranking and 0 for constant scores. Both models use the same household-block permutation importance on the test set; importance is the increase in weighted binomial deviance after permutation. Permutations are restricted to households with the same retained implicate count so each family block remains intact. A paired household-cluster bootstrap reports a 95% interval for the test-set deviance difference; it is not SCF replicate-weight design-based inference. The target has a mass at zero, representing nonparticipation as well as portfolio allocation; a two-part model is discussed as an extension but is not fitted here. The 2016–2022 knowledge extension reuses the main analysis household split. Report figures include a single calibration comparison, a four-curve weighted Lorenz plot, side-by-side permutation importance in a shared LightGBM rank order, DALEX model profiles for the five leading LightGBM features, an ALE plot, and the LightGBM training/validation learning curve. Numerical DALEX PDP grids use the weighted reference sample's central 5th–95th percentiles, so the most extreme wealth values do not set the horizontal scales; ASSET, NETWORTH, and HOMEEQ use symmetric-log axes to clarify their lower ranges. The learning curve labels its lines and early-stopping markers in place. Exploratory notebook figures are unchanged. `OCCAT1` model profiles use SCF occupation labels; categorical features use points and numeric axes show observed feature scales. Hyperparameter search tries the number of randomized LightGBM configurations recorded in `config.yaml`.
 
-The package and development dependencies are pinned to the versions recorded from the verified Conda environment in `environment.yml` and `pyproject.toml`. GitHub Actions runs `pre-commit` and `pytest` on pushes and pull requests.
+The Pixi manifest (`pixi.toml`) declares direct Conda and PyPI dependencies; `pixi.lock` resolves exact packages for Apple Silicon, Intel macOS, and Linux. Use `pixi install --locked` to install from the committed lock without changing it. `pyproject.toml` remains the Python package metadata and standalone dependency declaration. GitHub Actions runs the locked Pixi environment, `pre-commit`, and `pytest` on pushes and pull requests.
 
 ## AI use and limitations
 
