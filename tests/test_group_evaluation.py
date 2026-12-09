@@ -132,9 +132,13 @@ def test_ice_plot_draws_individual_household_curves(tmp_path) -> None:
     """ICE plotting accepts household covariates and saves a reproducible figure."""
 
     class HouseholdResponse:
+        def __init__(self) -> None:
+            self.seen_features: list[np.ndarray] = []
+
         def predict(self, frame: pd.DataFrame) -> np.ndarray:
             offset = frame["offset"].to_numpy(dtype=float)
             income = frame["INCOME"].to_numpy(dtype=float)
+            self.seen_features.append(income)
             return np.asarray(
                 np.clip(0.1 + offset + income / 1_000_000, 0, 1), dtype=float
             )
@@ -143,6 +147,18 @@ def test_ice_plot_draws_individual_household_curves(tmp_path) -> None:
         {"INCOME": [100_000, 250_000, 400_000], "offset": [0.0, 0.1, 0.2]}
     )
     output = tmp_path / "ice_profiles.png"
-    plot_ice_profiles(cast(Pipeline, HouseholdResponse()), households, "INCOME", output)
+    estimator = HouseholdResponse()
+    plot_ice_profiles(
+        cast(Pipeline, estimator),
+        households,
+        "INCOME",
+        output,
+        n_grid_points=5,
+        grid_reference=pd.Series(np.arange(0, 101, 10)),
+    )
+    assert len(estimator.seen_features) == len(households)
+    np.testing.assert_allclose(
+        np.unique(estimator.seen_features[0]), [5.0, 27.5, 50.0, 72.5, 95.0]
+    )
     assert output.exists()
     assert output.stat().st_size > 0

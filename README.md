@@ -49,7 +49,7 @@ For LightGBM, weighted R² is **0.336** after aggregating each family's implicat
 
 ![Individual conditional expectation profiles for 30 training households as ASSET varies over the observed central 5th–95th percentile range](reports/figures/ice_asset_lgbm.png)
 
-Each thin line shows one household's LightGBM prediction while ASSET varies and its other predictors remain fixed; the bold line is the average of these displayed profiles. Household-specific responses differ, illustrating heterogeneity that a single partial-dependence curve can hide. This is a descriptive model diagnostic, not a causal effect.
+Each thin line shows one household's LightGBM prediction while ASSET varies and its other predictors remain fixed; the bold line is the average of these displayed profiles. The grid uses ASSET quantiles from the full training sample, while the 30 plotted households are a reproducible sample. Household-specific predictions vary across the asset range, illustrating heterogeneity that a single partial-dependence curve can hide. This is a descriptive model diagnostic, not a causal effect.
 
 ## Repository structure
 
@@ -107,7 +107,7 @@ SCF has five implicates per family and the supplied `WGT` already reflects the i
 
 ## Target, features, and leakage control
 
-The target is `EQ_SHARE = EQUITY / FIN` where `FIN > 0` and the observed ratio lies in [0, 1]. Households with zero financial assets have no defined portfolio share and are excluded from the modelling table. The cleaning audit reports removed rows by survey wave.
+The target is `EQ_SHARE = EQUITY / FIN` where `FIN > 0` and the observed ratio lies in [0, 1]. Households with zero financial assets have no defined portfolio share and are excluded from the modelling table. Among retained households, **48.5% have a zero equity share when calculated with the SCF weights**; this is a weighted share, not the unweighted household count. The cleaning audit reports removed rows by survey wave.
 
 The main features are `AGE`, `KIDS`, `INCOME`, `NORMINC`, `NETWORTH`, `DEBT`, `ASSET`, `HOMEEQ`, `LEVRATIO`, `DEBT2INC`, `YEAR`, `HHSEX`, `EDCL`, `MARRIED`, `RACECL4`, `OCCAT1`, `OCCAT2`, `INDCAT`, `LF`, `HOUSECL`, `HBUS`, `RISK_TOLERANCE`, `TURNDOWN`, and `LATE`. `FINLIT` and `KNOWL` are held for a 2016–2022 extension because earlier waves do not provide comparable values. `INTERNET`, `IFINPRO`, `ISELF`, `SAVED`, and `WSAVED` remain descriptive-only because their availability is partial across survey years. The target `EQUITY / FIN`, its components, stock ownership/trading proxies, and equity-related investment income are excluded to avoid leakage. Special nonresponse codes in categorical fields are converted to missing; valid negative net worth and home-equity observations are preserved. Dollar features use signed `log1p`, followed by fold-fitted 0.5th/99.5th percentile clipping. The GLM uses fold-fitted spline bases and standardizes their outputs to represent nonlinear relationships. All learned steps are fitted inside cross-validation folds.
 

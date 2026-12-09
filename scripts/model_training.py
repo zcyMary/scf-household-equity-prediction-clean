@@ -370,6 +370,7 @@ def main() -> None:
             f"{lgbm_final_rounds}; early stopping ends at "
             f"{len(lgbm_history['valid_0']['cross_entropy'])}"
         ),
+        final_iteration=lgbm_final_rounds,
     )
     search_results = pd.concat([glm_cv, lgbm_cv], ignore_index=True)
     search_results.to_csv(reports_dir() / "cv_search_results.csv", index=False)

@@ -378,6 +378,7 @@ def plot_lgbm_learning_curve(
     best_iteration: int,
     output: Path,
     title: str | None = None,
+    final_iteration: int | None = None,
 ) -> None:
     """Plot LightGBM train and inner-validation cross-entropy by boosting round."""
     train = history.get("training", {}).get("cross_entropy", [])
@@ -394,6 +395,8 @@ def plot_lgbm_learning_curve(
         color="#555555",
         linestyle="--",
     )
+    if final_iteration is not None:
+        ax.axvline(final_iteration, color="#8172B2", linestyle="-.")
     stopped_iteration = len(valid)
     if stopped_iteration > best_iteration:
         ax.axvline(
@@ -434,11 +437,21 @@ def plot_lgbm_learning_curve(
         fontsize=8,
         color="#555555",
     )
+    if final_iteration is not None:
+        ax.annotate(
+            f"Final (CV median): {final_iteration}",
+            (final_iteration, y_top),
+            xytext=(4, -28),
+            textcoords="offset points",
+            va="top",
+            fontsize=8,
+            color="#65528F",
+        )
     if stopped_iteration > best_iteration:
         ax.annotate(
             f"Stop: {stopped_iteration}",
             (stopped_iteration, y_top),
-            xytext=(-4, -4),
+            xytext=(-4, -28),
             textcoords="offset points",
             ha="right",
             va="top",
@@ -455,15 +468,20 @@ def plot_ice_profiles(
     feature: str,
     output: Path,
     n_grid_points: int = 25,
+    grid_reference: pd.Series | None = None,
 ) -> None:
     """Plot individual prediction curves while varying one feature per family."""
     if feature not in households:
         raise ValueError(f"ICE feature {feature!r} is missing from the input frame")
     if households.empty:
         raise ValueError("At least one household is required to plot ICE profiles")
-    values = pd.to_numeric(households[feature], errors="coerce").dropna()
-    lower, upper = values.quantile([0.05, 0.95]).to_numpy(dtype=float)
-    grid = np.linspace(lower, upper, n_grid_points)
+    reference = households[feature] if grid_reference is None else grid_reference
+    values = pd.to_numeric(reference, errors="coerce").dropna().to_numpy(dtype=float)
+    if values.size == 0:
+        raise ValueError("ICE grid reference must contain numeric feature values")
+    grid = np.unique(np.quantile(values, np.linspace(0.05, 0.95, n_grid_points)))
+    if len(grid) < 2:
+        raise ValueError("ICE grid needs at least two distinct feature values")
     curves: list[np.ndarray] = []
     for _, row in households.iterrows():
         varied = pd.DataFrame(
@@ -486,7 +504,7 @@ def plot_ice_profiles(
     if feature in SYMMETRIC_LOG_FEATURES:
         ax.set_xscale("symlog", linthresh=10_000)
     ax.set(
-        title=f"Household-specific responses to {feature.lower()} differ",
+        title=f"Household-specific predictions vary across {feature.lower()} levels",
         xlabel=f"{feature} (2022 dollars; central 5th–95th percentile range)",
         ylabel="Predicted equity share",
         ylim=(0, 1),

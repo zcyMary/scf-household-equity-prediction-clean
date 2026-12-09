@@ -92,6 +92,7 @@ def main() -> None:
         X_train.loc[ice_rows.index],
         "ASSET",
         reports_dir() / "figures" / "ice_asset_lgbm.png",
+        grid_reference=X_train["ASSET"],
     )
     metrics: list[dict[str, float | int | str]] = []
     for name, prediction in test_predictions.items():
@@ -294,6 +295,7 @@ def main() -> None:
                 f"Monitor split best at {monitor_best_round}; final CV median "
                 f"{final_round}; early stopping ends at {stopped_round}"
             ),
+            final_iteration=final_round,
         )
     (reports_dir() / "evaluation_metadata.json").write_text(
         json.dumps(
