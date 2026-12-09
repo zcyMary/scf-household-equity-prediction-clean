@@ -449,6 +449,53 @@ def plot_lgbm_learning_curve(
     _save(fig, output)
 
 
+def plot_ice_profiles(
+    estimator: Pipeline,
+    households: pd.DataFrame,
+    feature: str,
+    output: Path,
+    n_grid_points: int = 25,
+) -> None:
+    """Plot individual prediction curves while varying one feature per family."""
+    if feature not in households:
+        raise ValueError(f"ICE feature {feature!r} is missing from the input frame")
+    if households.empty:
+        raise ValueError("At least one household is required to plot ICE profiles")
+    values = pd.to_numeric(households[feature], errors="coerce").dropna()
+    lower, upper = values.quantile([0.05, 0.95]).to_numpy(dtype=float)
+    grid = np.linspace(lower, upper, n_grid_points)
+    curves: list[np.ndarray] = []
+    for _, row in households.iterrows():
+        varied = pd.DataFrame(
+            np.repeat(row.to_numpy()[None, :], n_grid_points, axis=0),
+            columns=households.columns,
+        )
+        varied[feature] = grid
+        curves.append(np.asarray(estimator.predict(varied), dtype=float))
+    curve_array = np.vstack(curves)
+    fig, ax = plt.subplots(figsize=(7.4, 4.6))
+    for curve in curve_array:
+        ax.plot(grid, curve, color="#4C72B0", alpha=0.22, linewidth=0.9)
+    ax.plot(
+        grid,
+        curve_array.mean(axis=0),
+        color="#DD8452",
+        linewidth=2.4,
+        label="Average of displayed households",
+    )
+    if feature in SYMMETRIC_LOG_FEATURES:
+        ax.set_xscale("symlog", linthresh=10_000)
+    ax.set(
+        title=f"Household-specific responses to {feature.lower()} differ",
+        xlabel=f"{feature} (2022 dollars; central 5th–95th percentile range)",
+        ylabel="Predicted equity share",
+        ylim=(0, 1),
+    )
+    ax.grid(alpha=0.2)
+    ax.legend(frameon=False)
+    _save(fig, output)
+
+
 def _weighted_quantile(
     values: np.ndarray, weights: np.ndarray, quantiles: np.ndarray
 ) -> np.ndarray:

@@ -1,3 +1,3 @@
 model,weighted_cv_deviance,fold_deviance_mean,fold_deviance_sd,parameters,effective_iterations
-GLM,0.9177994660608996,0.9177792061800719,0.010383922062833237,"{""model__alpha"": 0.0001236658253013084, ""model__l1_ratio"": 0.5}",
-LGBM,0.9126651416028372,0.9126379964018849,0.011346734515739107,"{""colsample_bytree"": 0.75, ""learning_rate"": 0.08, ""min_child_samples"": 30, ""min_child_weight"": 0.26926469100861794, ""num_leaves"": 15, ""reg_lambda"": 0.06338653441536259}","[197, 315, 188, 335, 162]"
+GLM,0.9178072824095173,0.9177861775130705,0.010379676798348983,"{""model__alpha"": 0.00017670169402947956, ""model__l1_ratio"": 1.0}",
+LGBM,0.9117155240304153,0.9116876598034201,0.011090425551944503,"{""colsample_bytree"": 0.75, ""learning_rate"": 0.1, ""min_child_samples"": 100, ""min_child_weight"": 0.004936948694960458, ""num_leaves"": 7, ""reg_lambda"": 0.010842262717330166}","[346, 306, 307, 331, 309]"

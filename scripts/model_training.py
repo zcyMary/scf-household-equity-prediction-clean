@@ -352,16 +352,24 @@ def main() -> None:
     lgbm_parameters, lgbm_rounds, lgbm_cv = _search_lgbm(
         X_train, y_train, groups_train, weights_train, candidates["LGBM"]
     )
-    lgbm_final_rounds, lgbm_history = _monitor_lgbm(
+    lgbm_monitor_rounds, lgbm_history = _monitor_lgbm(
         X_train, y_train, groups_train, weights_train, lgbm_parameters
     )
+    # The outer household GroupKFold early-stopping median is more stable than
+    # selecting the final round from one additional random 90/10 split.
+    lgbm_final_rounds = lgbm_rounds
     (reports_dir() / "lgbm_training_history.json").write_text(
         json.dumps(lgbm_history, indent=2) + "\n", encoding="utf-8"
     )
     plot_lgbm_learning_curve(
         lgbm_history,
-        lgbm_final_rounds,
+        lgbm_monitor_rounds,
         reports_dir() / "figures" / "lgbm_learning_curve.png",
+        title=(
+            f"Monitor split best at {lgbm_monitor_rounds}; final CV median "
+            f"{lgbm_final_rounds}; early stopping ends at "
+            f"{len(lgbm_history['valid_0']['cross_entropy'])}"
+        ),
     )
     search_results = pd.concat([glm_cv, lgbm_cv], ignore_index=True)
     search_results.to_csv(reports_dir() / "cv_search_results.csv", index=False)
@@ -470,6 +478,9 @@ def main() -> None:
         "config": CONFIG,
         "lgbm_cv_median_best_estimators": lgbm_rounds,
         "lgbm_final_estimators": lgbm_final_rounds,
+        "lgbm_final_iteration_selection": (
+            "median of the five outer household GroupKFold early-stopping rounds"
+        ),
         "lgbm_early_stopping": {
             "maximum_rounds": MAX_BOOSTING_ROUNDS,
             "patience": EARLY_STOPPING_ROUNDS,
@@ -478,7 +489,7 @@ def main() -> None:
                 "inner household-group split within training households; "
                 "test households excluded"
             ),
-            "selected_best_iteration": lgbm_final_rounds,
+            "monitor_split_best_iteration": lgbm_monitor_rounds,
             "stopped_round": len(lgbm_history["valid_0"]["cross_entropy"]),
         },
         "test_set_used_for_tuning": False,

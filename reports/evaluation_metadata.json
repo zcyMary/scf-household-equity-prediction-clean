@@ -7,8 +7,8 @@
   "pdp_features_from_lgbm_importance": [
     "ASSET",
     "NETWORTH",
-    "RISK_TOLERANCE",
     "HOMEEQ",
+    "RISK_TOLERANCE",
     "OCCAT1"
   ],
   "ale_feature": "ASSET",

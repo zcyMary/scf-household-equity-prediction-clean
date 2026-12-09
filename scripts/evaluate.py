@@ -27,6 +27,7 @@ from scf_equity.paths import data_dir, models_dir, reports_dir
 from scf_equity.plotting import (
     plot_calibration_comparison,
     plot_feature_importance,
+    plot_ice_profiles,
     plot_lgbm_learning_curve,
     plot_lorenz,
     plot_pdp_and_ale,
@@ -75,6 +76,23 @@ def main() -> None:
     test_predictions: dict[str, np.ndarray] = {
         name: pipeline.predict(X_test) for name, pipeline in pipelines.items()
     }
+    training_households = frame.iloc[train_idx]
+    rng = np.random.default_rng(SEED)
+    household_ids = np.sort(training_households[GROUP].unique())
+    selected_households = rng.choice(
+        household_ids, size=min(30, len(household_ids)), replace=False
+    )
+    ice_rows = (
+        training_households.loc[training_households[GROUP].isin(selected_households)]
+        .groupby(GROUP, sort=True, observed=True)
+        .head(1)
+    )
+    plot_ice_profiles(
+        pipelines["LGBM"],
+        X_train.loc[ice_rows.index],
+        "ASSET",
+        reports_dir() / "figures" / "ice_asset_lgbm.png",
+    )
     metrics: list[dict[str, float | int | str]] = []
     for name, prediction in test_predictions.items():
         metrics.append(
@@ -154,7 +172,9 @@ def main() -> None:
         combined_groups,
         combined_deciles,
         figure_dir / "group_diagnostics.png",
-        title="Household equity-share calibration by group and prediction rank",
+        title=(
+            "Group predictions are close; the top decile is modestly underpredicted"
+        ),
     )
     combined_groups.to_csv(reports_dir() / "group_metrics.csv", index=False)
     combined_deciles.to_csv(reports_dir() / "decile_metrics.csv", index=False)
@@ -261,15 +281,18 @@ def main() -> None:
     if history_path.exists() and metadata_path.exists():
         history = json.loads(history_path.read_text(encoding="utf-8"))
         training_metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-        best_round = int(training_metadata["lgbm_final_estimators"])
+        monitor_best_round = int(
+            training_metadata["lgbm_early_stopping"]["monitor_split_best_iteration"]
+        )
+        final_round = int(training_metadata["lgbm_final_estimators"])
         stopped_round = len(history["valid_0"]["cross_entropy"])
         plot_lgbm_learning_curve(
             history,
-            best_round,
+            monitor_best_round,
             figure_dir / "lgbm_learning_curve.png",
             title=(
-                f"Best validation loss at round {best_round}; "
-                f"early stopping ends at {stopped_round}"
+                f"Monitor split best at {monitor_best_round}; final CV median "
+                f"{final_round}; early stopping ends at {stopped_round}"
             ),
         )
     (reports_dir() / "evaluation_metadata.json").write_text(

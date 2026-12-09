@@ -9,16 +9,16 @@
   "train_test_household_intersection": 0,
   "main_model_parameters": {
     "GLM": {
-      "model__alpha": 0.0001236658253013084,
-      "model__l1_ratio": 0.5
+      "model__alpha": 0.00017670169402947956,
+      "model__l1_ratio": 1.0
     },
     "LGBM": {
       "colsample_bytree": 0.75,
-      "learning_rate": 0.08,
-      "min_child_samples": 30,
-      "min_child_weight": 0.26926469100861794,
-      "num_leaves": 15,
-      "reg_lambda": 0.06338653441536259
+      "learning_rate": 0.1,
+      "min_child_samples": 100,
+      "min_child_weight": 0.004936948694960458,
+      "num_leaves": 7,
+      "reg_lambda": 0.010842262717330166
     }
   },
   "config": {
@@ -36,7 +36,7 @@
       "glm": {
         "iterations": 12,
         "alpha_loguniform": [
-          0.0001,
+          1e-06,
           1.0
         ],
         "l1_ratio": [
@@ -56,10 +56,10 @@
           0.1
         ],
         "num_leaves": [
+          7,
           15,
           31,
-          63,
-          127
+          63
         ],
         "min_child_weight_loguniform": [
           0.001,
@@ -87,15 +87,16 @@
       "household_bootstrap_replicates": 1000
     }
   },
-  "lgbm_cv_median_best_estimators": 197,
-  "lgbm_final_estimators": 126,
+  "lgbm_cv_median_best_estimators": 309,
+  "lgbm_final_estimators": 309,
+  "lgbm_final_iteration_selection": "median of the five outer household GroupKFold early-stopping rounds",
   "lgbm_early_stopping": {
     "maximum_rounds": 1500,
     "patience": 100,
     "validation_groups_fraction_of_outer_train": 0.1,
     "validation_source": "inner household-group split within training households; test households excluded",
-    "selected_best_iteration": 126,
-    "stopped_round": 226
+    "monitor_split_best_iteration": 444,
+    "stopped_round": 544
   },
   "test_set_used_for_tuning": false
 }

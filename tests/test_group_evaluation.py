@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.pipeline import Pipeline
 
 from scf_equity.evaluation import weighted_r2
 from scf_equity.group_evaluation import (
@@ -16,6 +19,7 @@ from scf_equity.group_evaluation import (
     plot_group_diagnostics,
     summarize_group_evaluation,
 )
+from scf_equity.plotting import plot_ice_profiles
 
 
 def example_frame() -> pd.DataFrame:
@@ -120,5 +124,25 @@ def test_group_diagnostic_plot_writes_two_panel_figure(tmp_path) -> None:
     plot_group_diagnostics(
         pd.concat(group_tables), pd.concat(decile_tables), output, "test figure"
     )
+    assert output.exists()
+    assert output.stat().st_size > 0
+
+
+def test_ice_plot_draws_individual_household_curves(tmp_path) -> None:
+    """ICE plotting accepts household covariates and saves a reproducible figure."""
+
+    class HouseholdResponse:
+        def predict(self, frame: pd.DataFrame) -> np.ndarray:
+            offset = frame["offset"].to_numpy(dtype=float)
+            income = frame["INCOME"].to_numpy(dtype=float)
+            return np.asarray(
+                np.clip(0.1 + offset + income / 1_000_000, 0, 1), dtype=float
+            )
+
+    households = pd.DataFrame(
+        {"INCOME": [100_000, 250_000, 400_000], "offset": [0.0, 0.1, 0.2]}
+    )
+    output = tmp_path / "ice_profiles.png"
+    plot_ice_profiles(cast(Pipeline, HouseholdResponse()), households, "INCOME", output)
     assert output.exists()
     assert output.stat().st_size > 0

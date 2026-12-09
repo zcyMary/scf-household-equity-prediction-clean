@@ -222,7 +222,7 @@ def plot_group_calibration(groups: pd.DataFrame, ax: Axes) -> None:
         ylim=limits,
     )
     ax.grid(alpha=0.2)
-    ax.legend(frameon=False, fontsize=7, ncol=2)
+    ax.legend(frameon=False, fontsize=7, ncol=2, markerscale=0.2)
 
 
 def plot_decile_comparison(deciles: pd.DataFrame, ax: Axes) -> None:
